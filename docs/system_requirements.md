@@ -69,7 +69,7 @@ The working directory should have an available storage of _1x the size of the in
 
 The working directory should have an available storage of _minimum 2x the size of the input data + 5GB_ to accommodate the stagging of input files as well as the intermediate and output files.
 
-> [!NOTE] If Read Group IDs (RGIDs) need to be replaced in BAM/CRAM files, the minimum required storage is **3x the size of the CRAM/BAM files plus 2x the size of other files**.
+> [!NOTE] If Read Group IDs (RGIDs) need to be replaced in CRAM files, the minimum required storage is **3x the size of the CRAM files plus 2x the size of other files**: the CRAM is rewritten once, then its header is replaced in a copy.
 
 To verify if RGID needs to be replaced in your files run:
 
@@ -77,7 +77,7 @@ To verify if RGID needs to be replaced in your files run:
 
 If no output is produced, RGID does not need to be replaced.
 
-Note that currently replacing multiple RGIDs in a single BAM/CRAM file is not supported. If multiple RGIDs are present, all reads will be assigned to the first read group only.
+When RGIDs need to be replaced, every read group is renamed, both in the header and in the `RG:Z` tag of each read, so reads stay in their own read group (e.g. one per lane, flowcell or library). This requires one pass over all reads, which takes about as long as copying the file.
 
 ### Container Images
 
