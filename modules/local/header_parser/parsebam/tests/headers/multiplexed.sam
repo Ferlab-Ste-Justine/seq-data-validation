@@ -1,0 +1,4 @@
+@HD	VN:1.6	SO:coordinate
+@SQ	SN:chr22	LN:50818468
+@RG	ID:a_L1	SM:sample1
+@RG	ID:b_L1	SM:sample2

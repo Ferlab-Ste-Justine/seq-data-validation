@@ -1,0 +1,4 @@
+@HD	VN:1.6	SO:coordinate
+@SQ	SN:chr22	LN:50818468
+@RG	ID:HCLTYDSXX.1	PL:illumina	SM:sample1
+@RG	ID:HCM2GDSXX.1	PL:illumina	SM:sample1

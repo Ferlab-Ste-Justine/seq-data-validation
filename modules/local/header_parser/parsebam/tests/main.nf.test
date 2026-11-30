@@ -1,5 +1,9 @@
-// TODO nf-core: Once you have added the required tests, please run the following command to build this file:
-// nf-core modules test parser/parsebam
+// Tests for bam_parse_header.py: how the old sample ID is replaced in @RG and
+// @PG header lines, and which read group IDs are written to rg_map so that the
+// RG:Z tag of each read can be renamed (see subworkflows/local/bam_id_repair).
+// Inputs are small header-only SAM files in ./headers.
+//
+// Tagged "ci" so CI runs them (see .github/workflows/nf-test.yml).
 nextflow_process {
 
     name "Test Process PARSER_PARSEBAM"
@@ -7,56 +11,181 @@ nextflow_process {
     process "PARSER_PARSEBAM"
 
     tag "modules"
-    tag "modules_"
-    tag "parser"
-    tag "parser/parsebam"
+    tag "modules_local"
+    tag "parsebam"
+    tag "ci"
 
-    // TODO nf-core: Change the test name preferably indicating the test-data and file-format used
-    test("sarscov2 - bam") {
-
-        // TODO nf-core: If you are created a test for a chained module
-        // (the module requires running more than one process to generate the required output)
-        // add the 'setup' method here.
-        // You can find more information about how to use a 'setup' method in the docs (https://nf-co.re/docs/contributing/modules#steps-for-creating-nf-test-for-chained-modules).
+    test("ticket example - 4 lanes, sample ID at the start of each read group ID") {
 
         when {
             process {
                 """
-                // TODO nf-core: define inputs of the process here. Example:
+                input[0] = [ [ id:'test' ], file("${moduleTestDir}/headers/four_lanes.sam", checkIfExists: true), 'sample1', 'sample1-NEW' ]
+                """
+            }
+        }
 
-                input[0] = [
-                    [ id:'test', single_end:false ], // meta map
-                    file(params.modules_testdata_base_path + 'genomics/sarscov2/illumina/bam/test.paired_end.sorted.bam', checkIfExists: true),
-                ]
+        then {
+            def header = new File(process.out.header[0][1]).readLines()
+            def rgMap = new File(process.out.rg_map[0][1]).readLines()
+            assertAll(
+                { assert process.success },
+                // every read group is kept and renamed, PU untouched
+                { assert header.findAll { it.startsWith('@RG') } == [
+                    "@RG\tID:sample1-NEW_L1\tLB:LibraryKit\tPU:1\tSM:sample1-NEW",
+                    "@RG\tID:sample1-NEW_L2\tLB:LibraryKit\tPU:2\tSM:sample1-NEW",
+                    "@RG\tID:sample1-NEW_L3\tLB:LibraryKit\tPU:3\tSM:sample1-NEW",
+                    "@RG\tID:sample1-NEW_L4\tLB:LibraryKit\tPU:4\tSM:sample1-NEW",
+                ] },
+                // non-@RG lines unchanged
+                { assert header.findAll { !it.startsWith('@RG') } == [ "@HD\tVN:1.6\tSO:coordinate", "@SQ\tSN:chr22\tLN:50818468" ] },
+                // every read group ID is mapped, so reads can be renamed
+                { assert rgMap == [
+                    "sample1_L1\tsample1-NEW_L1",
+                    "sample1_L2\tsample1-NEW_L2",
+                    "sample1_L3\tsample1-NEW_L3",
+                    "sample1_L4\tsample1-NEW_L4",
+                ] }
+            )
+        }
+    }
+
+    test("sample ID separated by '.' or '-', at the end or in the middle of the read group ID") {
+
+        when {
+            process {
+                """
+                input[0] = [ [ id:'test' ], file("${moduleTestDir}/headers/separators.sam", checkIfExists: true), 'sample1', 'S001' ]
+                """
+            }
+        }
+
+        then {
+            def header = new File(process.out.header[0][1]).readLines()
+            def rgMap = new File(process.out.rg_map[0][1]).readLines()
+            assertAll(
+                { assert process.success },
+                // the old ID is replaced in every field (ID, LB, SM), so it is not left anywhere
+                { assert header.findAll { it.startsWith('@RG') } == [
+                    "@RG\tID:HCLTYDSXX.1.S001\tLB:S001-lib\tPU:HCLTYDSXX.1\tSM:S001",
+                    "@RG\tID:run2-S001-L2\tLB:S001-lib\tPU:HCM2GDSXX.2\tSM:S001",
+                ] },
+                { assert rgMap == [ "HCLTYDSXX.1.sample1\tHCLTYDSXX.1.S001", "run2-sample1-L2\trun2-S001-L2" ] }
+            )
+        }
+    }
+
+    test("read group IDs without the sample ID (multiple flowcells) - header only, no read renaming") {
+
+        when {
+            process {
+                """
+                input[0] = [ [ id:'test' ], file("${moduleTestDir}/headers/rgid_without_sample_id.sam", checkIfExists: true), 'sample1', 'S001' ]
+                """
+            }
+        }
+
+        then {
+            def header = new File(process.out.header[0][1]).readLines()
+            assertAll(
+                { assert process.success },
+                { assert header.findAll { it.startsWith('@RG') } == [
+                    "@RG\tID:HCLTYDSXX.1\tPL:illumina\tSM:S001",
+                    "@RG\tID:HCM2GDSXX.1\tPL:illumina\tSM:S001",
+                ] },
+                // no read group ID changes: reads are left as is, only the header is replaced
+                { assert process.out.rg_map == [] }
+            )
+        }
+    }
+
+    test("numeric old ID '1' - not replaced inside 'L001', 'lib1' or 'FC001.2'") {
+
+        when {
+            process {
+                """
+                input[0] = [ [ id:'test' ], file("${moduleTestDir}/headers/numeric_id.sam", checkIfExists: true), '1', 'S001' ]
+                """
+            }
+        }
+
+        then {
+            def header = new File(process.out.header[0][1]).readLines()
+            def rgMap = new File(process.out.rg_map[0][1]).readLines()
+            assertAll(
+                { assert process.success },
+                { assert header.findAll { it.startsWith('@RG') } == [ "@RG\tID:S001_L001\tLB:lib1\tPU:FC001.2\tSM:S001" ] },
+                { assert header.findAll { it.startsWith('@PG') } == [ "@PG\tID:dragen\tPN:dragen\tCL:dragen --output-directory S001 --lane L001" ] },
+                { assert rgMap == [ "1_L001\tS001_L001" ] }
+            )
+        }
+    }
+
+    test("decimal IDs - leading and trailing zeros kept, '100.1' is a different ID than '0100.1'") {
+
+        when {
+            process {
+                """
+                input[0] = [ [ id:'test' ], file("${moduleTestDir}/headers/decimal_id.sam", checkIfExists: true), '0100.1', '0200.10' ]
+                """
+            }
+        }
+
+        then {
+            def header = new File(process.out.header[0][1]).readLines()
+            def rgMap = new File(process.out.rg_map[0][1]).readLines()
+            assertAll(
+                { assert process.success },
+                { assert header.findAll { it.startsWith('@RG') } == [ "@RG\tID:0200.10_L1\tLB:100.1\tSM:0200.10" ] },
+                { assert rgMap == [ "0100.1_L1\t0200.10_L1" ] }
+            )
+        }
+    }
+
+    test("multiplexed file - read group of another sample fails") {
+
+        when {
+            process {
+                """
+                input[0] = [ [ id:'test' ], file("${moduleTestDir}/headers/multiplexed.sam", checkIfExists: true), 'sample1', 'S001' ]
                 """
             }
         }
 
         then {
             assertAll(
-                { assert process.success },
-                { assert snapshot(process.out).match() }
-                //TODO nf-core: Add all required assertions to verify the test output.
-                // See https://nf-co.re/docs/contributing/tutorials/nf-test_assertions for more information and examples.
+                { assert process.failed },
+                { assert process.stdout.any { it.contains('Read group b_L1: SM:sample2 does not match the old sample ID sample1 or the new sample ID S001') } }
             )
         }
-
     }
 
-    // TODO nf-core: Change the test name preferably indicating the test-data and file-format used but keep the " - stub" suffix.
-    test("sarscov2 - bam - stub") {
+    test("renaming would duplicate an existing read group ID - fails") {
+
+        when {
+            process {
+                """
+                input[0] = [ [ id:'test' ], file("${moduleTestDir}/headers/rgid_collision.sam", checkIfExists: true), 'sample1', 'S001' ]
+                """
+            }
+        }
+
+        then {
+            assertAll(
+                { assert process.failed },
+                { assert process.stdout.any { it.contains('Read groups sample1_L1 and S001_L1 would both be named S001_L1 after renaming') } }
+            )
+        }
+    }
+
+    test("stub") {
 
         options "-stub"
 
         when {
             process {
                 """
-                // TODO nf-core: define inputs of the process here. Example:
-
-                input[0] = [
-                    [ id:'test', single_end:false ], // meta map
-                    file(params.modules_testdata_base_path + 'genomics/sarscov2/illumina/bam/test.paired_end.sorted.bam', checkIfExists: true),
-                ]
+                input[0] = [ [ id:'test' ], file("${moduleTestDir}/headers/four_lanes.sam", checkIfExists: true), 'sample1', 'sample1-NEW' ]
                 """
             }
         }
@@ -64,11 +193,8 @@ nextflow_process {
         then {
             assertAll(
                 { assert process.success },
-                { assert snapshot(process.out).match() }
-                //TODO nf-core: Add all required assertions to verify the test output.
+                { assert process.out.header.size() == 1 }
             )
         }
-
     }
-
 }

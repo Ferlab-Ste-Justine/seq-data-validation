@@ -1,0 +1,4 @@
+@HD	VN:1.6	SO:coordinate
+@SQ	SN:chr22	LN:50818468
+@RG	ID:HCLTYDSXX.1.sample1	LB:sample1-lib	PU:HCLTYDSXX.1	SM:sample1
+@RG	ID:run2-sample1-L2	LB:sample1-lib	PU:HCM2GDSXX.2	SM:sample1

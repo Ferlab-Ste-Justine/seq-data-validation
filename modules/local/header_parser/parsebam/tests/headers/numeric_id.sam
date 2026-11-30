@@ -1,0 +1,4 @@
+@HD	VN:1.6	SO:coordinate
+@SQ	SN:chr22	LN:50818468
+@RG	ID:1_L001	LB:lib1	PU:FC001.2	SM:1
+@PG	ID:dragen	PN:dragen	CL:dragen --output-directory /output/1 --lane L001

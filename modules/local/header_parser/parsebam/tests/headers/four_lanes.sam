@@ -1,0 +1,6 @@
+@HD	VN:1.6	SO:coordinate
+@SQ	SN:chr22	LN:50818468
+@RG	ID:sample1_L1	LB:LibraryKit	PU:1	SM:sample1
+@RG	ID:sample1_L2	LB:LibraryKit	PU:2	SM:sample1
+@RG	ID:sample1_L3	LB:LibraryKit	PU:3	SM:sample1
+@RG	ID:sample1_L4	LB:LibraryKit	PU:4	SM:sample1
