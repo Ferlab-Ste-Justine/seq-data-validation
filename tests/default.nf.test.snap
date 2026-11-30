@@ -1,13 +1,13 @@
 {
     "-profile test": {
         "content": [
-            43,
+            41,
             {
                 "GATK4_VALIDATEVARIANTS": {
                     "gatk4": "4.5.0.0"
                 },
                 "PARSE_BAM_HEADER": {
-                    "bam_parse_header.py": "bam_parse_header.py 1.0.0"
+                    "bam_parse_header.py": "bam_parse_header.py 2.0.0"
                 },
                 "PARSE_DRAGEN": {
                     "parse_dragen_files.py": "parse_dragen_files.py 1.0.0"
@@ -18,13 +18,10 @@
                 "PICARD_VALIDATESAMFILE": {
                     "picard": "3.4.0"
                 },
-                "SAMTOOLS_ADDREPLACERG": {
-                    "samtools": "1.22.1"
-                },
                 "SAMTOOLS_QUICKCHECK": {
                     "samtools": "1.22.1"
                 },
-                "SAMTOOLS_REHEADER": {
+                "SAMTOOLS_RENAMERG": {
                     "samtools": "1.22.1"
                 },
                 "SEQFU_CHECK": {
@@ -138,8 +135,8 @@
                 "S001.chr22.cnv.gff3:md5,535eea6aa08b8404fb90f14a6715f14c",
                 "S001.chr22.roh.bed:md5,6251ec787abcd4263004d65ac2574f10",
                 "S001.chr22.target.counts.gz:md5,76ee9a0222442f5359eb07741815692e",
-                "S001.chr22_50000000-51000000.bam:md5,db3f9661aae625ad8b0d2447ed9a8399",
-                "S001.chr22_50000000-51000000.bam.bai:md5,60359d8813b18956b08176c7e40d862e",
+                "S001.chr22_50000000-51000000.bam:md5,70b5b3317ef681401e7ef0c74e544865",
+                "S001.chr22_50000000-51000000.bam.bai:md5,338e9f249a1580a967dccddacef00c54",
                 "S001.chr22_50000000-51000000.cnv.vcf.gz:md5,3af68a73e21bc277164f1161c9ef5665",
                 "S001.chr22_50000000-51000000.cnv.vcf.gz.tbi:md5,27e93a06db23d31bb8575b9ef2d8dd57",
                 "S001.chr22_50000000-51000000.g.vcf.gz:md5,e763a4c4a1ab1c6e6d9d448aef8478d4",
@@ -157,8 +154,8 @@
                 "S001.wgs_overall_mean_cov.csv:md5,e373e474c07b3941ca7745e093aa0e64",
                 "S002.SRR764716_1.filt.sub50.fastq.gz:md5,c723b721f93ff70cc89935b898fbe091",
                 "S002.SRR764716_2.filt.sub50.fastq.gz:md5,d35a84af4e214e36c120e367c2d981f2",
-                "S002.chr22_50000000-51000000.cram:md5,5dfcc9897009bbf4f76bdc80a79a5642",
-                "S002.chr22_50000000-51000000.cram.crai:md5,c3b7c416e9801835212c6620e7f70c5b",
+                "S002.chr22_50000000-51000000.cram:md5,987dab44a67995fb5e015d123cb5a6df",
+                "S002.chr22_50000000-51000000.cram.crai:md5,bd77fa9ed5cde917d0097421b74564f1",
                 "S002.final.cnv_sv.chr22.vcf.gz:md5,8168ced908912dedee0921583e6ab869",
                 "S002.final.cnv_sv.chr22.vcf.gz.tbi:md5,3b3ecbc423c4a8a84175f55bf5a22512",
                 "S002.final.cyp2b6.tsv:md5,ddb514ea870bd0f564152ad9b89224fd",
@@ -172,10 +169,10 @@
                 "S002.quickcheck.txt:md5,d41d8cd98f00b204e9800998ecf8427e"
             ]
         ],
+        "timestamp": "2026-11-27T20:15:24.688253647",
         "meta": {
-            "nf-test": "0.9.3",
-            "nextflow": "24.10.5"
-        },
-        "timestamp": "2026-05-11T11:56:45.108233"
+            "nf-test": "0.9.5",
+            "nextflow": "24.10.2"
+        }
     }
 }

@@ -5,7 +5,7 @@ include { SAMTOOLS_SAMPLES as SAMTOOLS_SAMPLES_RGID } from '../../../modules/loc
 include { SAMTOOLS_INDEX     } from '../../../modules/nf-core/samtools/index/main'
 include { SAMTOOLS_REHEADER } from '../../../modules/local/samtools/reheader/main'
 include { PARSER_PARSEBAM  as PARSE_BAM_HEADER } from '../../../modules/local/header_parser/parsebam/main'
-include { SAMTOOLS_ADDREPLACERG } from '../../../modules/local/samtools/addreplacerg/main'
+include { SAMTOOLS_RENAMERG } from '../../../modules/local/samtools/renamerg/main'
 
 workflow BAM_ID_REPAIR {
 
@@ -24,42 +24,35 @@ workflow BAM_ID_REPAIR {
 
     PARSE_BAM_HEADER(ch_bam_header)
 
+    // Files whose read group IDs contain the old sample ID need the RG:Z tag of
+    // every read renamed (one pass over the reads); the others only need their
+    // header replaced.
     ch_branch = ch_input
-        .join(PARSE_BAM_HEADER.out.rg_line, remainder: true)
-        .map { meta, bam, _bai, rg_line ->
-            [ meta, bam, rg_line ]
-        }
-        .branch { meta, bam, rg_line ->
-            change_rgid: rg_line
-                def rg_lines = rg_line.readLines()
-                if (rg_lines.size() > 1) {
-                    log.warn "Multiple RGIDs found in ${bam} (id: ${meta.id}). Replacing multiple RGIDs in the same file is not yet supported. Assigning all reads to the first one."
-                }
-                def rg_val = rg_lines.first().strip().split('\t')[1]
-                [ meta, bam, rg_val ]
-                return [ meta, bam, rg_val, [] ]
-            direct: true
-                return [ meta, bam ]
+        .join(PARSE_BAM_HEADER.out.header)
+        .join(PARSE_BAM_HEADER.out.rg_map, remainder: true)
+        .branch { meta, bam, _bai, header, rg_map ->
+            rename_rg: rg_map
+                return [ meta, bam, header, rg_map ]
+            reheader_only: true
+                return [ meta, bam, header ]
         }
 
-    SAMTOOLS_ADDREPLACERG(ch_branch.change_rgid, reference)
-
-    // create input to samtools reheader
-    ch_reheader_input = ch_branch.direct
-        .mix( SAMTOOLS_ADDREPLACERG.out.bam )
-        .join( PARSE_BAM_HEADER.out.header )
+    SAMTOOLS_RENAMERG(ch_branch.rename_rg, reference)
 
     // Replace header in bam/cram
-    SAMTOOLS_REHEADER(ch_reheader_input)
+    SAMTOOLS_REHEADER(ch_branch.reheader_only)
+
+    ch_bam = SAMTOOLS_RENAMERG.out.bam
+        .mix(SAMTOOLS_REHEADER.out.bam)
 
     // index new reheaded file
-    SAMTOOLS_INDEX(SAMTOOLS_REHEADER.out.bam)
+    SAMTOOLS_INDEX(ch_bam)
 
     index_ch = SAMTOOLS_INDEX.out.bai
         .mix(SAMTOOLS_INDEX.out.crai)
         .mix(SAMTOOLS_INDEX.out.csi)
 
-    bam_bai = SAMTOOLS_REHEADER.out.bam
+    bam_bai = ch_bam
                 .join( index_ch )
 
     // Gather versions of all tools used
