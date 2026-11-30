@@ -66,15 +66,19 @@ workflow PIPELINE_INITIALISATION {
     //
 
     def parsedSamplesheet = samplesheetToList(params.input, "${projectDir}/assets/schema_input.json")
-    checkParticipantNotCorrupted(params.input, parsedSamplesheet)
+    // IDs may be parsed as numbers by nf-schema: use their exact text from the CSV (keeps e.g. leading zeros)
+    def samplesheetIds = exactIdText(
+        params.input,
+        parsedSamplesheet.collect { meta, _file1, _file2 -> [ participant: meta.participant, sample: meta.sample ] },
+        [ participant: /^[A-Za-z0-9\-\._]{1,250}$/, sample: /^[A-Za-z0-9\-\._]{1,250}$/ ] // same patterns as assets/schema_input.json
+    )
 
     channel
-        .fromList(parsedSamplesheet)
-        .map { meta, file1, file2 ->
+        .fromList([ parsedSamplesheet, samplesheetIds ].transpose())
+        .map { row, ids ->
+            def (meta, file1, file2) = row
             def fileType = inferFileTypeFromExtension(file1, meta.fileType)
-            // IDs may be parsed as numbers by nf-schema (integers, and decimals for participant): cast them to strings
-            def ids = [ id: meta.id.toString(), participant: idToString(meta.participant), sample: meta.sample.toString() ]
-            [ meta + ids + [ participant_sample: "${ids.participant}_${ids.sample}", fileType: fileType ], [file1, file2] ]
+            [ meta + [ id: ids.sample, participant: ids.participant, sample: ids.sample, participant_sample: "${ids.participant}_${ids.sample}", fileType: fileType ], [file1, file2] ]
         }
         .tap { ch_participant_sample } // save raw input channel
         .map { _meta, files -> files }
@@ -118,8 +122,15 @@ workflow PIPELINE_INITIALISATION {
         .set { ch_samplesheet }
 
     if (params.id_mapping) {
-        channel.fromList(samplesheetToList(params.id_mapping, "${projectDir}/assets/schema_id_mapping.json"))
-            .map { row -> [ row[0].toString(), row[1].toString() ] } // IDs may be parsed as integers by nf-schema
+        // IDs may be parsed as numbers by nf-schema: use their exact text from the CSV (keeps e.g. leading zeros)
+        def mappingIds = exactIdText(
+            params.id_mapping,
+            samplesheetToList(params.id_mapping, "${projectDir}/assets/schema_id_mapping.json")
+                .collect { newID, oldID -> [ newID: newID, oldID: oldID ] },
+            [ newID: /^[A-Za-z0-9\-\._]{1,250}$/, oldID: /^\S+$/ ] // same patterns as assets/schema_id_mapping.json
+        )
+        channel.fromList(mappingIds)
+            .map { ids -> [ ids.newID, ids.oldID ] }
             .set { id_replace_map }
 
         ch_samplesheet = ch_samplesheet
@@ -240,40 +251,40 @@ def findIndex(fileType, dataFile) {
 }
 
 //
-// Stringify a possibly-numeric ID (participant may be a BigDecimal) without
-// ever producing scientific notation. BigDecimal.toString() switches to
-// scientific notation for values very close to zero (adjusted exponent
-// < -6, e.g. 0.0000001 -> "1E-7"); toPlainString() never does.
-// Same as the quality-control-pipeline (BIOINFO-196).
+// Return the exact text of ID columns as written in a CSV file.
 //
-def idToString(value) {
-    return value instanceof BigDecimal ? value.toPlainString() : value.toString()
-}
-
+// nf-schema parses values that look like numbers as numbers, which loses
+// their exact text: "0100.1" becomes 100.1, "12345.10" stays 12345.10 but
+// "1e3" becomes 1E+3. IDs must be kept exactly as written (file names, BAM/
+// CRAM/VCF headers, manifests), so for every value nf-schema turned into a
+// number, take the raw cell text from splitCsv() instead, which keeps it
+// untouched. Values nf-schema kept as text (e.g. "007", "S001") are used as
+// is. Because numbers skip the schema's "pattern" check, the restored text
+// is checked against the given pattern here.
 //
-// Guard against a silent nf-schema parsing quirk: because the schema allows
-// participant to be numeric, a value with a leading zero right before a
-// decimal point (e.g. "001.1") is misread as a number and silently
-// normalised to "1.1", losing the leading zero, with no validation error
-// (likewise "1e3" becomes "1000"). splitCsv() (unlike samplesheetToList())
-// preserves raw cell text untouched, so re-parsing the raw file and
-// comparing row for row catches the alteration that the schema can no
-// longer see by validation time. Only applies to CSV/TSV samplesheets.
-// Same as the quality-control-pipeline (BIOINFO-196).
+// parsedIds: one map per row (in file order), column name -> parsed value
+// patterns:  column name -> regex the ID text must match
 //
-def checkParticipantNotCorrupted(input, parsedRows) {
-    def inputFile = file(input)
-    def ext = inputFile.name.tokenize('.').last().toLowerCase()
-    if (!(ext in ['csv', 'tsv'])) {
-        return
+def exactIdText(input, parsedIds, patterns) {
+    def hasNumbers = parsedIds.any { ids -> ids.values().any { value -> value instanceof Number } }
+    def rawRows = hasNumbers ? file(input).splitCsv(header: true, strip: true) : null
+    if (hasNumbers && rawRows.size() != parsedIds.size()) {
+        error("ERROR - Could not recover the exact text of numeric IDs in ${input}: read ${rawRows.size()} rows, expected ${parsedIds.size()}.")
     }
-    def rawRows = inputFile.splitCsv(header: true, sep: ext == 'tsv' ? '\t' : ',')
-
-    parsedRows.eachWithIndex { entry, i ->
-        def meta = entry[0]
-        def raw = rawRows[i]?.participant
-        if (raw != null && raw != idToString(meta.participant)) {
-            error("participant value '${raw}' in the samplesheet was silently altered to '${idToString(meta.participant)}' during validation (a leading zero immediately before a decimal point, or scientific notation, is misread as a number and normalised). Please rename this ID to include a non-numeric character, e.g. a letter prefix.")
+    return parsedIds.withIndex().collect { ids, i ->
+        ids.collectEntries { column, value ->
+            def text = value.toString()
+            if (value instanceof Number) {
+                // splitCsv() keeps the quotes that nf-schema removes
+                text = rawRows[i][column]?.toString()?.replaceAll(/^"(.*)"$/, '$1')
+                if (text == null || !text.isBigDecimal() || text.toBigDecimal().compareTo(value as BigDecimal) != 0) {
+                    error("ERROR - Could not recover the exact text of ${column} '${value}' (row ${i + 1}) in ${input}: found '${text}'.")
+                }
+            }
+            if (!(text ==~ patterns[column])) {
+                error("ERROR - Invalid ${column} '${text}' (row ${i + 1}) in ${input}: must match ${patterns[column]}.")
+            }
+            [ column, text ]
         }
     }
 }
