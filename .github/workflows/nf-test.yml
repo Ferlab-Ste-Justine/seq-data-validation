@@ -103,7 +103,9 @@ jobs:
           profile: ${{ matrix.profile }}
           shard: ${{ matrix.shard }}
           total_shards: ${{ env.TOTAL_SHARDS }}
-          tags: "pipeline"
+          # "pipeline": pipeline tests; "ci": local module tests that are up to date
+          # (the other local module tests are out of date, see docs/journal.md)
+          tags: "pipeline,ci"
 
       - name: Report test status
         if: ${{ always() }}

@@ -15,7 +15,7 @@ The pipeline consists of three streams to validate different types of sequencing
 **_Sample ID Replacement module (optional):_**
 
 - **FASTQ** - Replace sample ID in file names.
-- **BAM/CRAM** - Parse and update header, replacing any occurrences of sample ID using custom scripts and `samtools reheader`. Optionally updating read groups with `samtools addreplacerg` if RGID contains sample ID.
+- **BAM/CRAM** - Parse and update header, replacing any occurrences of sample ID using custom scripts and `samtools reheader`. When read group IDs contain the sample ID, every read group is renamed in the header and in the `RG:Z` tag of each read, keeping reads in their own read group (lane, flowcell, library).
 - **VCF/GVCF** - Parse and update header, replacing any occurrences of sample ID using custom scripts and `bcftools reheader`.
 - **Text files** - Replace sample ID occurrences in any text file using custom scripts.
 

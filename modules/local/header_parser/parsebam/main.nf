@@ -12,7 +12,7 @@ process PARSER_PARSEBAM {
 
     output:
     tuple val(meta), path("*.sam"), emit: header
-    tuple val(meta), path("*.rg_line.txt"), optional: true, emit: rg_line
+    tuple val(meta), path("*.rg_map.tsv"), optional: true, emit: rg_map // read group IDs to rename in reads: old <tab> new
     path "versions.yml"           , topic: versions
 
     when:
@@ -25,8 +25,8 @@ process PARSER_PARSEBAM {
         --new_id ${newID} \\
         --old_id ${oldID} \\
         -o ${prefix}.new.header.sam \\
-        --rg_output ${prefix}.rg_line.txt \\
-        $bam \\
+        --rg_output ${prefix}.rg_map.tsv \\
+        $bam
 
     cat <<-END_VERSIONS > versions.yml
     "${task.process}":

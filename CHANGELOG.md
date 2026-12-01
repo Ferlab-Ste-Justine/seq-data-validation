@@ -10,11 +10,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - [#32](https://github.com/Ferlab-Ste-Justine/seq-data-validation/pull/32) Add test profile.
 - [#33](https://github.com/Ferlab-Ste-Justine/seq-data-validation/pull/33) Run the pipeline nf-test in CI on the S3 test dataset, with Docker under Nextflow 24.10.2, 25.10.4 and latest, and add its snapshot.
 - [#35](https://github.com/Ferlab-Ste-Justine/seq-data-validation/pull/35) Add `scripts/run-test-suite.sh` (local checks mirroring CI) and `scripts/run-smoke-tests.sh` (manual runs on the S3 test dataset).
+- [#36](https://github.com/Ferlab-Ste-Justine/seq-data-validation/pull/36)BIOINFO-255 Add tests: a pipeline test with decimal sample IDs (`tests/decimal_ids.nf.test`) checking IDs in folders, file names, manifest, VCF samples and BAM/CRAM read groups (reads per read group unchanged), and `PARSER_PARSEBAM` module tests for read group renaming edge cases. CI also runs local module tests tagged `ci`.
 
 ### `Changed`
 
 - [#32](https://github.com/Ferlab-Ste-Justine/seq-data-validation/pull/32) Better way to validate file suffix.
 - [#33](https://github.com/Ferlab-Ste-Justine/seq-data-validation/pull/33) Stop publishing the intermediate `PARSER_*` header files.
+- [#36](https://github.com/Ferlab-Ste-Justine/seq-data-validation/pull/36) BIOINFO-255 Replace the old sample ID in every read group of a BAM/CRAM, in the header and in the `RG:Z` tag of each read, instead of assigning all reads to the first read group (`SAMTOOLS_ADDREPLACERG` replaced by the new `SAMTOOLS_RENAMERG` module). The old ID is only replaced when not attached to other letters or digits (e.g. old ID `1` no longer alters lane `L001`).
 
 ### `Fixed`
 
@@ -23,6 +25,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - [#35](https://github.com/Ferlab-Ste-Justine/seq-data-validation/pull/35) Fix `PARSE_DRAGEN` stub to produce the same outputs as the script (renamed files, log and file manifest).
 - [#35](https://github.com/Ferlab-Ste-Justine/seq-data-validation/pull/35) Fix `file_type` column name in example samplesheet `assets/samplesheet.csv`.
 - [#35](https://github.com/Ferlab-Ste-Justine/seq-data-validation/pull/35) Pin nf-test CI jobs to `ubuntu-24.04`: `ubuntu-latest` now defaults to Java 25, which nf-test 0.9.2 does not support.
+- [#36](https://github.com/Ferlab-Ste-Justine/seq-data-validation/pull/36)BIOINFO-255 Keep the exact text of `participant`, `sample`, `oldID` and `newID` when they look like numbers: decimal IDs with leading or trailing zeros (e.g. `0100.1`, `0200.10`) are now accepted and kept as written in file names, headers and manifests, instead of being rejected.
 
 ## v1.1.1 - [13/03/26]
 

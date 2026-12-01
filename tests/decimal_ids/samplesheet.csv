@@ -1,0 +1,7 @@
+participant,sample,file_type,file1,file2
+0300.5,0100.1,BAM,data-test/dragen3.7.6/NA21119.chr22_50000000-51000000.bam,data-test/dragen3.7.6/NA21119.chr22_50000000-51000000.bam.bai
+0300.5,0100.1,VCF,data-test/dragen3.7.6/NA21119.chr22_50000000-51000000.cnv.vcf.gz
+0300.5,0100.1,CSV,data-test/dragen3.7.6/NA21119.wgs_overall_mean_cov.csv
+0300.6,0200.10,CRAM,data-test/dragen4.2.7/NA21118.chr22_50000000-51000000.cram
+0300.6,0200.10,FASTQ,data-test/fastq/NA21118/SRR764716_1.filt.sub50.fastq.gz,data-test/fastq/NA21118/SRR764716_2.filt.sub50.fastq.gz
+0300.6,0200.10,VCF,data-test/dragen4.2.7/NA21118.final.hard-filtered.chr22_50000000-51000000.vcf.gz,data-test/dragen4.2.7/NA21118.final.hard-filtered.chr22_50000000-51000000.vcf.gz.tbi
