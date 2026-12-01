@@ -1,0 +1,94 @@
+// Pipeline test for sample IDs that look like decimal numbers, with leading and
+// trailing zeros (0100.1, 0200.10), and for BAM/CRAM files with several read
+// groups whose IDs contain the old sample ID.
+//
+// Checks explicitly that:
+//  - the IDs are kept exactly as written: output folders, file names, manifest,
+//    BAM/CRAM read groups, VCF sample names
+//  - every read group is kept and renamed, and each read keeps its own read
+//    group (same number of reads per read group as in the input)
+//  - the old sample ID is left nowhere in the BAM/CRAM headers
+nextflow_pipeline {
+
+    name "Test pipeline - decimal sample IDs and multiple read groups"
+    script "../main.nf"
+    tag "pipeline"
+
+    test("-profile test - decimal IDs 0100.1 and 0200.10") {
+
+        when {
+            params {
+                input      = "tests/decimal_ids/samplesheet.csv"
+                id_mapping = "tests/decimal_ids/id_mapping.csv"
+                outdir     = "$outputDir"
+            }
+        }
+
+        then {
+            def fasta   = "${baseDir}/data-test/reference/Homo_sapiens_assembly38/chr22/chr22.fa"
+            def results = new File("$outputDir/results")
+            // new ID -> [ old ID, input alignment file, output alignment file ]
+            def alignments = [
+                '0100.1' : [ 'NA21119', "${baseDir}/data-test/dragen3.7.6/NA21119.chr22_50000000-51000000.bam", "$outputDir/results/0100.1/0100.1.chr22_50000000-51000000.bam" ],
+                '0200.10': [ 'NA21118', "${baseDir}/data-test/dragen4.2.7/NA21118.chr22_50000000-51000000.cram", "$outputDir/results/0200.10/0200.10.chr22_50000000-51000000.cram" ],
+            ]
+            // number of reads per RG:Z tag
+            def readsPerReadGroup = { samLines -> samLines.collect { line -> line.trim().split('\t').find { it.startsWith('RG:Z:') } }.countBy { it } }
+            // header lines and reads per read group of a BAM/CRAM. nft-bam: open a new
+            // object for each call, a BAM object's reader is closed after one call
+            // (or when another file is opened).
+            def alignmentSummary = { path -> [ header: cram(path, fasta).getHeader(), readsPerReadGroup: readsPerReadGroup(cram(path, fasta).getSamLines()) ] }
+            // sample names in the #CHROM line of a bgzipped VCF
+            def vcfSamples = { vcf ->
+                new java.util.zip.GZIPInputStream(new FileInputStream(vcf)).withReader { reader ->
+                    def line
+                    while ((line = reader.readLine()) != null && !line.startsWith('#CHROM')) { }
+                    line.split('\t').drop(9).toList()
+                }
+            }
+
+            assertAll(
+                { assert workflow.success },
+
+                // software versions, without the Nextflow version (tests run on several Nextflow versions)
+                { assert snapshot(removeNextflowVersion("$outputDir/pipeline_info/seq-data-validation_software_mqc_versions.yml")).match() },
+
+                // output folders and file names keep the exact IDs
+                { assert results.list().sort() == [ '0100.1', '0200.10' ] },
+                { alignments.keySet().each { id ->
+                    def files = new File(results, id).listFiles().findAll { it.isFile() }*.name
+                    assert files.size() > 0
+                    assert files.every { it.startsWith("${id}.") }
+                } },
+
+                // manifest
+                { assert new File("$outputDir/manifest/manifest.tsv").readLines().drop(1).collect { it.split('\t')[0] }.unique().sort() == [ '0100.1', '0200.10' ] },
+
+                // VCF sample names
+                { alignments.keySet().each { id ->
+                    def vcfs = new File(results, id).listFiles().findAll { it.name.endsWith('.vcf.gz') }
+                    assert vcfs.size() == 1
+                    assert vcfSamples(vcfs[0]) == [ id ]
+                } },
+
+                // BAM/CRAM: every read group kept and renamed, reads stay in their own read group
+                { alignments.each { id, info ->
+                    def (oldId, input, output) = info
+                    def inputSummary  = alignmentSummary(input)
+                    def outputSummary = alignmentSummary(output)
+                    def inputReadGroups  = inputSummary.header.findAll { it.startsWith('@RG') }
+                    def outputReadGroups = outputSummary.header.findAll { it.startsWith('@RG') }
+
+                    assert outputReadGroups.size() == inputReadGroups.size()
+                    assert outputReadGroups.size() > 1
+                    assert outputReadGroups.every { it.contains("\tID:${id}_") && it.contains("\tSM:${id}") }
+                    assert outputReadGroups == inputReadGroups.collect { it.replace(oldId, id) }
+                    assert !outputSummary.header.any { it.contains(oldId) }
+
+                    def expectedReads = inputSummary.readsPerReadGroup.collectEntries { rg, count -> [ rg.replace(oldId, id), count ] }
+                    assert outputSummary.readsPerReadGroup == expectedReads
+                } }
+            )
+        }
+    }
+}

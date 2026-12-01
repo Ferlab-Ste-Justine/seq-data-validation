@@ -25,21 +25,21 @@ Invalid method invocation `doCall` with arguments: [[id:456, ...], null, .../fil
 
 **Status:** Pre-existing, not fixed (found while working on BIOINFO-252). To address in a separate ticket.
 
-**Context:** `scripts/run-test-suite.sh` step 5 runs `nf-test test --profile +docker`, i.e. **every** `.nf.test` in the repo. CI (`.github/workflows/nf-test.yml` → `.github/actions/nf-test/action.yml`) runs `nf-test test --tag pipeline --changed-since HEAD^`, so it only runs tests tagged `pipeline` (only `tests/default.nf.test` is) that relate to the files a PR touches. As a result, the tests under `modules/local/**/tests/` and `subworkflows/local/**/tests/` never run in CI, and most haven't been updated since Nov–Dec 2025 while their modules kept changing. Locally, step 5 therefore fails on tests unrelated to the current branch. `tests/default.nf.test` (the full-pipeline test) is the one nf-test selects with `--changed-since main` for a typical branch.
+**Context:** `scripts/run-test-suite.sh` step 5 runs `nf-test test --profile +docker`, i.e. **every** `.nf.test` in the repo. CI (`.github/workflows/nf-test.yml` → `.github/actions/nf-test/action.yml`) runs `nf-test test --tag pipeline,ci --changed-since HEAD^`, so it only runs tests tagged `pipeline` (`tests/*.nf.test`) or `ci` that relate to the files a PR touches. Since BIOINFO-255, `modules/local/header_parser/parsebam/tests/main.nf.test` is up to date and tagged `ci`; tag other local module tests `ci` once they are fixed. The other tests under `modules/local/**/tests/` and `subworkflows/local/**/tests/` never run in CI, and most haven't been updated since Nov–Dec 2025 while their modules kept changing. Locally, step 5 therefore fails on tests unrelated to the current branch. `tests/default.nf.test` (the full-pipeline test) is the one nf-test selects with `--changed-since main` for a typical branch.
 
 **Failing tests and causes:**
 
-| Test                                   | Cause                                                                                                                                                                                                                                                                                             |
-| -------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `modules/local/bcftools/head`          | Passes a `.bam` (`test.paired_end.sorted.bam`) to `bcftools head`, which needs a VCF/BCF.                                                                                                                                                                                                         |
-| `modules/local/header_parser/parsevcf` | Same: passes a `.bam` to `vcf_parse_header.py`.                                                                                                                                                                                                                                                   |
-| `modules/local/header_parser/parsebam` | Test meta has no old/new IDs, so the command gets `--old_id null --new_id null` and the script raises `RGSM record does not match any given IDs`.                                                                                                                                                 |
-| `modules/local/picard/validatesamfile` | Still the nf-core template (`// TODO nf-core` comments). Gives 1 input; the process takes 4 (`[meta, bam, bai]`, `[meta2, fasta]`, `[meta3, fai]`, `[meta4, dict]`).                                                                                                                              |
-| `modules/local/samtools/samples`       | Same as above: template test giving 1 input; the process takes 4.                                                                                                                                                                                                                                 |
-| `modules/local/samtools/reheader`      | Input tuple is `[meta, bam]`; the process expects `[meta, input, header]`, so it fails with `Path value cannot be null`. Both the real test and the stub test fail.                                                                                                                               |
-| `modules/local/seqfu/check`            | `tests/nextflow.config` sets `ext.args = params.module_args` inside a `withName:` block, which current Nextflow rejects (`Unknown config attribute process.withName:SEQFU_CHECK.params.module_args`). The `test_seqfu_fail - Safe exit` test also fails with a `NullPointerException` on `get()`. |
-| `subworkflows/local/bam_id_repair`     | Gives no inputs; the subworkflow now takes 2 input channels.                                                                                                                                                                                                                                      |
-| `subworkflows/local/vcf_id_repair`     | Input setup no longer matches the subworkflow (`Missing process or function map(...)`).                                                                                                                                                                                                           |
+| Test                                       | Cause                                                                                                                                                                                                                                                                                             |
+| ------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `modules/local/bcftools/head`              | Passes a `.bam` (`test.paired_end.sorted.bam`) to `bcftools head`, which needs a VCF/BCF.                                                                                                                                                                                                         |
+| `modules/local/header_parser/parsevcf`     | Same: passes a `.bam` to `vcf_parse_header.py`.                                                                                                                                                                                                                                                   |
+| ~~`modules/local/header_parser/parsebam`~~ | Fixed in BIOINFO-255: rewritten with header-only SAM inputs, tagged `ci`.                                                                                                                                                                                                                         |
+| `modules/local/picard/validatesamfile`     | Still the nf-core template (`// TODO nf-core` comments). Gives 1 input; the process takes 4 (`[meta, bam, bai]`, `[meta2, fasta]`, `[meta3, fai]`, `[meta4, dict]`).                                                                                                                              |
+| `modules/local/samtools/samples`           | Same as above: template test giving 1 input; the process takes 4.                                                                                                                                                                                                                                 |
+| `modules/local/samtools/reheader`          | Input tuple is `[meta, bam]`; the process expects `[meta, input, header]`, so it fails with `Path value cannot be null`. Both the real test and the stub test fail.                                                                                                                               |
+| `modules/local/seqfu/check`                | `tests/nextflow.config` sets `ext.args = params.module_args` inside a `withName:` block, which current Nextflow rejects (`Unknown config attribute process.withName:SEQFU_CHECK.params.module_args`). The `test_seqfu_fail - Safe exit` test also fails with a `NullPointerException` on `get()`. |
+| `subworkflows/local/bam_id_repair`         | Gives no inputs; the subworkflow now takes 2 input channels.                                                                                                                                                                                                                                      |
+| `subworkflows/local/vcf_id_repair`         | Input setup no longer matches the subworkflow (`Missing process or function map(...)`).                                                                                                                                                                                                           |
 
 **To fix:**
 
@@ -65,3 +65,33 @@ Caused by:
 Nextflow cannot resolve a stub for the process (`TaskRun.resolveStub`). Reproduced with `NXF_VER=24.10.2 nextflow run . -profile test -stub` on the unmodified `data-test/testSamplesheet.csv`, which has one FASTQ pair (P002/S002). Samplesheets without FASTQ rows are not affected. Not checked on other Nextflow versions.
 
 **Possible fix:** add a stub that mirrors the script's renaming, e.g. loop over `fastq_files` and `touch` the renamed file names (`${meta.sample}` substituted for `${meta.old_id}`, or prefixed when the old ID is absent), so the `*fastq*` output glob matches.
+
+## 2026-11-27 – Old sample ID left in DRAGEN `##cmdline` VCF header lines
+
+**Status:** Confirmed, not fixed (found while working on BIOINFO-255). To address in a separate ticket.
+
+**Where:** `modules/local/header_parser/parsevcf/resources/usr/bin/vcf_parse_header.py`, `process_header()`.
+
+**What:** The old sample ID is only replaced in header lines matching `##.*Command.*` (case-sensitive), and DRAGEN writes its command line as `##cmdline=...`. Those lines pass through unchanged, so the old ID stays in the output (e.g. `--output-directory /output/NA21119 --output-file-prefix NA21119 --bam-input /mount/bams/NA21119.bam`), along with full internal paths. Seen in 2 of the 7 test VCFs (DRAGEN 3.7.6 `*.sv.vcf.gz` and `candidateSV.*.vcf.gz`), with standard and decimal IDs alike.
+
+**Possible fix:** match command-line header lines case-insensitively (`##.*(command|cmdline).*`, `re.IGNORECASE`), or replace the old ID in every `##` meta line. The BAM header script (`bam_parse_header.py`) now matches the old ID only when not attached to other letters or digits; using the same rule here would avoid altering unrelated text with short numeric IDs.
+
+## 2026-11-27 – Short numeric old IDs can alter lane numbers in `@RG` fields
+
+**Status:** Known limitation, kept as is for now (decided while working on BIOINFO-255).
+
+**Where:** `modules/local/header_parser/parsebam/resources/usr/bin/bam_parse_header.py`, `id_pattern()` / `process_rg_line()`.
+
+**What:** The old sample ID is replaced in every `@RG` field (and in `@PG` lines) wherever it appears as a whole token, i.e. not attached to other letters or digits. A dot counts as a separator, so a short numeric old ID also matches dot-separated numbers that have nothing to do with the sample:
+
+| Old ID → new ID | Before                                                    | After                                                                |
+| --------------- | --------------------------------------------------------- | -------------------------------------------------------------------- |
+| `1` → `S001`    | `PU:HCLTYDSXX.1.CGGCGTGA` (DRAGEN: flowcell.lane.barcode) | `PU:HCLTYDSXX.S001.CGGCGTGA`                                         |
+| `1` → `S001`    | `PU:1` (lane, as in the BIOINFO-255 example)              | `PU:S001`                                                            |
+| `1` → `S001`    | `ID:1_L001`, `LB:lib1`                                    | `ID:S001_L001`, `LB:lib1` (correct: `L001` and `lib1` are protected) |
+
+Only old IDs that equal a lane, run or other dot-separated number are affected, so in practice very short numeric IDs (`1`, `2`, …). The reads stay consistent (their `RG:Z` tag is renamed to match the header), but the platform unit / lane information is altered.
+
+**Possible fix:** stop replacing the old ID in `@RG` fields that by the SAM spec never hold a sample name: `PU`, `PL`, `PM`, `CN`, `DT`, `PI`, `FO`, `KS`, `BC`; keep replacing it in `ID`, `SM`, `LB`, `DS` and `@PG` lines. Trade-off: a lab that puts the sample name in `PU` would then keep the old ID there.
+
+**Tests:** the `numeric old ID '1'` case in `modules/local/header_parser/parsebam/tests/main.nf.test` uses `PU:FC001.2`, which avoids this case on purpose. If fixed, add a `PU` with a `.1` lane to `tests/headers/numeric_id.sam` and assert it is unchanged.

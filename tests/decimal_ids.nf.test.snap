@@ -1,0 +1,43 @@
+{
+    "-profile test - decimal IDs 0100.1 and 0200.10": {
+        "content": [
+            {
+                "GATK4_VALIDATEVARIANTS": {
+                    "gatk4": "4.5.0.0"
+                },
+                "PARSE_BAM_HEADER": {
+                    "bam_parse_header.py": "bam_parse_header.py 2.0.0"
+                },
+                "PARSE_DRAGEN": {
+                    "parse_dragen_files.py": "parse_dragen_files.py 1.0.0"
+                },
+                "PARSE_VCF_HEADER": {
+                    "vcf_parse_header.py": "vcf_parse_header.py 1.0.1"
+                },
+                "PICARD_VALIDATESAMFILE": {
+                    "picard": "3.4.0"
+                },
+                "SAMTOOLS_QUICKCHECK": {
+                    "samtools": "1.22.1"
+                },
+                "SAMTOOLS_RENAMERG": {
+                    "samtools": "1.22.1"
+                },
+                "SEQFU_CHECK": {
+                    "seqfu": "1.22.3"
+                },
+                "WRITE_MANIFEST": {
+                    "write_manifest.py": "write_manifest.py 1.0.0"
+                },
+                "Workflow": {
+                    "Ferlab-Ste-Justine/seq-data-validation": "v1.1.1"
+                }
+            }
+        ],
+        "timestamp": "2026-11-27T21:09:57.373853973",
+        "meta": {
+            "nf-test": "0.9.5",
+            "nextflow": "24.10.2"
+        }
+    }
+}
