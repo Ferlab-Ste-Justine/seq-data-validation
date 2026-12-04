@@ -10,13 +10,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - [#32](https://github.com/Ferlab-Ste-Justine/seq-data-validation/pull/32) Add test profile.
 - [#33](https://github.com/Ferlab-Ste-Justine/seq-data-validation/pull/33) Run the pipeline nf-test in CI on the S3 test dataset, with Docker under Nextflow 24.10.2, 25.10.4 and latest, and add its snapshot.
 - [#35](https://github.com/Ferlab-Ste-Justine/seq-data-validation/pull/35) Add `scripts/run-test-suite.sh` (local checks mirroring CI) and `scripts/run-smoke-tests.sh` (manual runs on the S3 test dataset).
-- [#36](https://github.com/Ferlab-Ste-Justine/seq-data-validation/pull/36)BIOINFO-255 Add tests: a pipeline test with decimal sample IDs (`tests/decimal_ids.nf.test`) checking IDs in folders, file names, manifest, VCF samples and BAM/CRAM read groups (reads per read group unchanged), and `PARSER_PARSEBAM` module tests for read group renaming edge cases. CI also runs local module tests tagged `ci`.
+- [#36](https://github.com/Ferlab-Ste-Justine/seq-data-validation/pull/36) BIOINFO-255 Add tests: a pipeline test with decimal sample IDs (`tests/decimal_ids.nf.test`) checking IDs in folders, file names, manifest, VCF samples and BAM/CRAM read groups (reads per read group unchanged), and `PARSER_PARSEBAM` module tests for read group renaming edge cases. CI also runs local module tests tagged `ci`.
+- BIOINFO-262 Add tests for the local modules and subworkflows whose tests were missing or out of date: `PARSER_PARSEVCF`, `PICARD_VALIDATESAMFILE`, `RENAME_FASTQ`, `SAMTOOLS_QUICKCHECK`, `SAMTOOLS_REHEADER`, `SAMTOOLS_RENAMERG`, `SEQFU_CHECK`, `BAM_ID_REPAIR` and `VCF_ID_REPAIR`. Also add a pipeline test that runs the whole pipeline with `-stub` (`tests/stub.nf.test`), and one for a sample with only "other" files (`tests/other_files_only.nf.test`).
+- BIOINFO-262 Add the CI pieces the fleet's other pipelines (CNV, SNV, QC) have: `ci-full-run.yml` (pipeline run on the test profile), `ci-pr-title-lint.yml`, the `copy-test-data` action, and the editorconfig check in pre-commit.
 
 ### `Changed`
 
 - [#32](https://github.com/Ferlab-Ste-Justine/seq-data-validation/pull/32) Better way to validate file suffix.
 - [#33](https://github.com/Ferlab-Ste-Justine/seq-data-validation/pull/33) Stop publishing the intermediate `PARSER_*` header files.
 - [#36](https://github.com/Ferlab-Ste-Justine/seq-data-validation/pull/36) BIOINFO-255 Replace the old sample ID in every read group of a BAM/CRAM, in the header and in the `RG:Z` tag of each read, instead of assigning all reads to the first read group (`SAMTOOLS_ADDREPLACERG` replaced by the new `SAMTOOLS_RENAMERG` module). The old ID is only replaced when not attached to other letters or digits (e.g. old ID `1` no longer alters lane `L001`).
+- BIOINFO-262 Use the same GitHub Actions files as the fleet's other pipelines, before they move to `nf-pipeline-ci`: actions pinned by SHA, Java 17 for nf-test, 2 test shards, Nextflow 24.10.5, 25.10.4 and latest-everything, and the full test suite on releases and manual runs. CI runs every nf-test test again, without the `pipeline,ci` tag filter.
+- BIOINFO-262 Require Nextflow `>=24.10.5, <26.0.0`, like the fleet's other pipelines (was `>=24.10.2`).
+- BIOINFO-262 Remove the unused `BCFTOOLS_HEAD` and `SAMTOOLS_SAMPLES` modules, and `.github/.dockstore.yml`. Update the nf-test plugins to nft-utils 1.0.0 and nft-bam 0.7.0.
 
 ### `Fixed`
 
@@ -25,7 +30,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - [#35](https://github.com/Ferlab-Ste-Justine/seq-data-validation/pull/35) Fix `PARSE_DRAGEN` stub to produce the same outputs as the script (renamed files, log and file manifest).
 - [#35](https://github.com/Ferlab-Ste-Justine/seq-data-validation/pull/35) Fix `file_type` column name in example samplesheet `assets/samplesheet.csv`.
 - [#35](https://github.com/Ferlab-Ste-Justine/seq-data-validation/pull/35) Pin nf-test CI jobs to `ubuntu-24.04`: `ubuntu-latest` now defaults to Java 25, which nf-test 0.9.2 does not support.
-- [#36](https://github.com/Ferlab-Ste-Justine/seq-data-validation/pull/36)BIOINFO-255 Keep the exact text of `participant`, `sample`, `oldID` and `newID` when they look like numbers: decimal IDs with leading or trailing zeros (e.g. `0100.1`, `0200.10`) are now accepted and kept as written in file names, headers and manifests, instead of being rejected.
+- [#36](https://github.com/Ferlab-Ste-Justine/seq-data-validation/pull/36) BIOINFO-255 Keep the exact text of `participant`, `sample`, `oldID` and `newID` when they look like numbers: decimal IDs with leading or trailing zeros (e.g. `0100.1`, `0200.10`) are now accepted and kept as written in file names, headers and manifests, instead of being rejected.
+- BIOINFO-262 With `--replace_sample_id`, the manifest step no longer fails for a sample whose samplesheet rows are all "other" files (TSV, JSON, ...).
+- BIOINFO-262 Replace the old sample ID in DRAGEN `##cmdline` VCF header lines too. Paths in command-line header lines are cut to file names without dropping the `##key=` or `--option=` before them.
+- BIOINFO-262 Fix `-stub` runs: add a stub to `RENAME_FASTQ`, and fix the stubs of `SAMTOOLS_QUICKCHECK`, `WRITE_MANIFEST`, `COMBINE_MANIFESTS` and `PARSER_PARSEVCF`.
 
 ## v1.1.1 - [13/03/26]
 
