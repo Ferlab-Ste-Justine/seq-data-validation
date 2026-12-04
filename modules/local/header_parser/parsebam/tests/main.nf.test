@@ -2,8 +2,6 @@
 // @PG header lines, and which read group IDs are written to rg_map so that the
 // RG:Z tag of each read can be renamed (see subworkflows/local/bam_id_repair).
 // Inputs are small header-only SAM files in ./headers.
-//
-// Tagged "ci" so CI runs them (see .github/workflows/nf-test.yml).
 nextflow_process {
 
     name "Test Process PARSER_PARSEBAM"
@@ -13,11 +11,13 @@ nextflow_process {
     tag "modules"
     tag "modules_local"
     tag "parsebam"
-    tag "ci"
 
     test("ticket example - 4 lanes, sample ID at the start of each read group ID") {
 
         when {
+            params {
+                outdir = "$outputDir"
+            }
             process {
                 """
                 input[0] = [ [ id:'test' ], file("${moduleTestDir}/headers/four_lanes.sam", checkIfExists: true), 'sample1', 'sample1-NEW' ]
@@ -53,6 +53,9 @@ nextflow_process {
     test("sample ID separated by '.' or '-', at the end or in the middle of the read group ID") {
 
         when {
+            params {
+                outdir = "$outputDir"
+            }
             process {
                 """
                 input[0] = [ [ id:'test' ], file("${moduleTestDir}/headers/separators.sam", checkIfExists: true), 'sample1', 'S001' ]
@@ -78,6 +81,9 @@ nextflow_process {
     test("read group IDs without the sample ID (multiple flowcells) - header only, no read renaming") {
 
         when {
+            params {
+                outdir = "$outputDir"
+            }
             process {
                 """
                 input[0] = [ [ id:'test' ], file("${moduleTestDir}/headers/rgid_without_sample_id.sam", checkIfExists: true), 'sample1', 'S001' ]
@@ -102,6 +108,9 @@ nextflow_process {
     test("numeric old ID '1' - not replaced inside 'L001', 'lib1' or 'FC001.2'") {
 
         when {
+            params {
+                outdir = "$outputDir"
+            }
             process {
                 """
                 input[0] = [ [ id:'test' ], file("${moduleTestDir}/headers/numeric_id.sam", checkIfExists: true), '1', 'S001' ]
@@ -124,6 +133,9 @@ nextflow_process {
     test("decimal IDs - leading and trailing zeros kept, '100.1' is a different ID than '0100.1'") {
 
         when {
+            params {
+                outdir = "$outputDir"
+            }
             process {
                 """
                 input[0] = [ [ id:'test' ], file("${moduleTestDir}/headers/decimal_id.sam", checkIfExists: true), '0100.1', '0200.10' ]
@@ -145,6 +157,9 @@ nextflow_process {
     test("multiplexed file - read group of another sample fails") {
 
         when {
+            params {
+                outdir = "$outputDir"
+            }
             process {
                 """
                 input[0] = [ [ id:'test' ], file("${moduleTestDir}/headers/multiplexed.sam", checkIfExists: true), 'sample1', 'S001' ]
@@ -163,6 +178,9 @@ nextflow_process {
     test("renaming would duplicate an existing read group ID - fails") {
 
         when {
+            params {
+                outdir = "$outputDir"
+            }
             process {
                 """
                 input[0] = [ [ id:'test' ], file("${moduleTestDir}/headers/rgid_collision.sam", checkIfExists: true), 'sample1', 'S001' ]
@@ -183,6 +201,9 @@ nextflow_process {
         options "-stub"
 
         when {
+            params {
+                outdir = "$outputDir"
+            }
             process {
                 """
                 input[0] = [ [ id:'test' ], file("${moduleTestDir}/headers/four_lanes.sam", checkIfExists: true), 'sample1', 'sample1-NEW' ]

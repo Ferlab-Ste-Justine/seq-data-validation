@@ -1,0 +1,42 @@
+// Pipeline test for a sample whose samplesheet rows are all "other" files (TSV,
+// JSON, ...: no FASTQ, BAM/CRAM or VCF), with --replace_sample_id. The manifest
+// step used to fail for such a sample (see docs/journal.md, 2026-11-25).
+nextflow_pipeline {
+
+    name "Test pipeline - sample with only other files"
+    script "../main.nf"
+    tag "pipeline"
+
+    test("-profile test - S002 has only TSV and JSON files") {
+
+        when {
+            params {
+                input  = "tests/other_files_only/samplesheet.csv"
+                outdir = "$outputDir"
+            }
+        }
+
+        then {
+            // manifest.tsv rows as [ sample, file name, file type ], sorted
+            def manifestRows = { tsv -> new File(tsv).readLines().drop(1).collect { def c = it.split('\t'); [ c[0], c[1], c[4] ] }.sort { it.join('\t') } }
+            assertAll(
+                { assert workflow.success },
+
+                // software versions, without the Nextflow version (tests run on several Nextflow versions)
+                { assert snapshot(removeNextflowVersion("$outputDir/pipeline_info/seq-data-validation_software_mqc_versions.yml")).match() },
+
+                // both samples are in the combined manifest, S002 with only its other files
+                { assert manifestRows("$outputDir/manifest/manifest.tsv") == [
+                    [ 'S001', 'S001.chr22_50000000-51000000.cnv.vcf.gz', 'VCF' ],
+                    [ 'S001', 'S001.chr22_50000000-51000000.cnv.vcf.gz.tbi', 'TBI' ],
+                    [ 'S001', 'S001.wgs_overall_mean_cov.csv', 'CSV' ],
+                    [ 'S002', 'S002.final.cyp2b6.tsv', 'TSV' ],
+                    [ 'S002', 'S002.final.star_allele.json', 'JSON' ],
+                ] },
+                // per-sample manifest of S002: header and its 2 files
+                { assert new File("$outputDir/results/S002/manifest/manifest_S002.tsv").readLines().size() == 3 },
+                { assert manifestRows("$outputDir/results/S002/manifest/manifest_S002.tsv") == manifestRows("$outputDir/manifest/manifest.tsv").findAll { it[0] == 'S002' } }
+            )
+        }
+    }
+}

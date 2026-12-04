@@ -1,0 +1,5 @@
+participant,sample,file_type,file1,file2
+P001,S001,VCF,data-test/dragen3.7.6/NA21119.chr22_50000000-51000000.cnv.vcf.gz
+P001,S001,CSV,data-test/dragen3.7.6/NA21119.wgs_overall_mean_cov.csv
+P002,S002,TSV,data-test/dragen4.2.7/NA21118.final.cyp2b6.tsv
+P002,S002,JSON,data-test/dragen4.2.7/NA21118.final.star_allele.json

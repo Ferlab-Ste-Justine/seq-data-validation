@@ -1,29 +1,87 @@
+// Tests for BAM_ID_REPAIR, with the pipeline's module configuration
+// (conf/modules/fix_ID.config). Files whose read group IDs hold the old sample
+// ID go through SAMTOOLS_RENAMERG (header and RG:Z tag of every read renamed);
+// the others through SAMTOOLS_REHEADER (header only). Inputs are 4-read files in
+// tests/fixtures/alignment, with 2 read groups and old sample ID 'sample1'.
 nextflow_workflow {
 
-    name "Test Workflow BAM_ID_REPAIR"
-    script "subworkflows/local/bam_id_repair/main.nf"
+    name "Test Subworkflow BAM_ID_REPAIR"
+    script "../main.nf"
     workflow "BAM_ID_REPAIR"
 
-    test("Should run without failures") {
+    tag "subworkflows"
+    tag "subworkflows_local"
+    tag "subworkflows/bam_id_repair"
+
+    test("BAM and CRAM - read groups with and without the sample ID") {
 
         when {
             params {
-                // define parameters here. Example:
-                // outdir = "tests/results"
+                outdir = "$outputDir"
             }
             workflow {
                 """
-                // define inputs of the workflow here. Example:
-                // input[0] = file("test-file.txt")
+                def fixtures = "${baseDir}/tests/fixtures/alignment"
+                def meta = [ id:'S001', sample:'S001', participant:'P001', old_id:'sample1' ]
+                input[0] = channel.of(
+                    [ meta + [ fileType:'BAM', file_id:1 ], file("\${fixtures}/sample1_rgid_with_id.bam", checkIfExists: true), file("\${fixtures}/sample1_rgid_with_id.bam.bai", checkIfExists: true) ],
+                    [ meta + [ fileType:'BAM', file_id:2 ], file("\${fixtures}/sample1_rgid_without_id.bam", checkIfExists: true), file("\${fixtures}/sample1_rgid_without_id.bam.bai", checkIfExists: true) ],
+                    [ meta + [ fileType:'CRAM', file_id:3 ], file("\${fixtures}/sample1_rgid_with_id.cram", checkIfExists: true), file("\${fixtures}/sample1_rgid_with_id.cram.crai", checkIfExists: true) ]
+                )
+                input[1] = file("\${fixtures}/tiny.fa", checkIfExists: true)
                 """
             }
         }
 
         then {
-            assert workflow.success
-            assert snapshot(workflow.out).match()
+            def fixtures = "${baseDir}/tests/fixtures/alignment"
+            def fasta = "${fixtures}/tiny.fa"
+            // output file name -> [ alignment, index ]
+            def outputs = workflow.out.bam_bai.collectEntries { _meta, aln, idx -> [ (new File(aln).name): [ aln, idx ] ] }
+            // nft-bam: open a new object for each call (a reader is closed after one call)
+            def readGroups = { path -> cram(path, fasta).getHeader().findAll { it.startsWith('@RG') } }
+            def samLines = { path -> cram(path, fasta).getSamLines() }
+            def renamed = { lines -> lines.collect { it.replace('RG:Z:sample1_', 'RG:Z:S001_') } }
+            assertAll(
+                { assert workflow.success },
+                { assert outputs.keySet().sort() == [ 'S001_rgid_with_id.bam', 'S001_rgid_with_id.cram', 'S001_rgid_without_id.bam' ] },
+                { assert outputs.collectEntries { name, files -> [ (name): new File(files[1]).name ] } == [
+                    'S001_rgid_with_id.bam': 'S001_rgid_with_id.bam.bai',
+                    'S001_rgid_with_id.cram': 'S001_rgid_with_id.cram.crai',
+                    'S001_rgid_without_id.bam': 'S001_rgid_without_id.bam.bai',
+                ] },
+                // one route per file: RG:Z tags renamed only where the read group IDs hold the old ID
+                { assert workflow.trace.succeeded().collect { it.name.replaceAll(/ \(.*\)$/, '') - 'BAM_ID_REPAIR:' }.countBy { it }.subMap('SAMTOOLS_RENAMERG', 'SAMTOOLS_REHEADER') == [ SAMTOOLS_RENAMERG: 2, SAMTOOLS_REHEADER: 1 ] },
+
+                // read group IDs with the sample ID: renamed in the header and in each read
+                { [ 'S001_rgid_with_id.bam', 'S001_rgid_with_id.cram' ].each { name ->
+                    def output = outputs[name][0]
+                    def input = "${fixtures}/${name.replace('S001', 'sample1')}"
+                    assert readGroups(output) == [
+                        "@RG\tID:S001_L1\tLB:lib1\tPL:ILLUMINA\tPU:FC1.1\tSM:S001",
+                        "@RG\tID:S001_L2\tLB:lib1\tPL:ILLUMINA\tPU:FC1.2\tSM:S001",
+                    ]
+                    assert !cram(output, fasta).getHeader().any { it.contains('sample1') }
+                    assert samLines(output) == renamed(samLines(input))
+                } },
+
+                // read group IDs without the sample ID: SM renamed, reads unchanged
+                { [ 'S001_rgid_without_id.bam' ].each { name ->
+                    def output = outputs[name][0]
+                    assert readGroups(output) == [
+                        "@RG\tID:FC1.1\tLB:lib1\tPL:ILLUMINA\tPU:FC1.1\tSM:S001",
+                        "@RG\tID:FC1.2\tLB:lib1\tPL:ILLUMINA\tPU:FC1.2\tSM:S001",
+                    ]
+                    assert !cram(output, fasta).getHeader().any { it.contains('sample1') }
+                    assert samLines(output) == samLines("${fixtures}/sample1_rgid_without_id.bam")
+                } },
+
+                { assert workflow.out.logs.collect { it[1] }.sort() == [
+                    "INFO - Successfully processed BAM - S001: sample1_rgid_with_id.bam -> S001_rgid_with_id.bam",
+                    "INFO - Successfully processed BAM - S001: sample1_rgid_without_id.bam -> S001_rgid_without_id.bam",
+                    "INFO - Successfully processed CRAM - S001: sample1_rgid_with_id.cram -> S001_rgid_with_id.cram",
+                ] }
+            )
         }
-
     }
-
 }

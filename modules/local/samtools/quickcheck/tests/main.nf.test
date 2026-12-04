@@ -1,0 +1,93 @@
+// Tests for SAMTOOLS_QUICKCHECK: samtools quickcheck messages are written to
+// <id>.quickcheck.txt (empty when the file is fine), and the process always
+// succeeds so the integrity report can list the problem.
+nextflow_process {
+
+    name "Test Process SAMTOOLS_QUICKCHECK"
+    script "../main.nf"
+    process "SAMTOOLS_QUICKCHECK"
+
+    tag "modules"
+    tag "modules_local"
+    tag "samtools"
+    tag "samtools/quickcheck"
+
+    test("valid BAM - empty report") {
+
+        when {
+            params {
+                outdir = "$outputDir"
+            }
+            process {
+                """
+                input[0] = [
+                    [ id:'S001' ],
+                    file("${baseDir}/tests/fixtures/alignment/sample1_rgid_with_id.bam", checkIfExists: true),
+                    file("${baseDir}/tests/fixtures/alignment/sample1_rgid_with_id.bam.bai", checkIfExists: true)
+                ]
+                """
+            }
+        }
+
+        then {
+            assertAll(
+                { assert process.success },
+                { assert new File(process.out.txt[0][1]).name == 'S001.quickcheck.txt' },
+                { assert path(process.out.txt[0][1]).text == '' }
+            )
+        }
+    }
+
+    test("truncated BAM - missing EOF block reported, process succeeds") {
+
+        when {
+            params {
+                outdir = "$outputDir"
+            }
+            process {
+                """
+                input[0] = [
+                    [ id:'S001' ],
+                    file("${baseDir}/tests/fixtures/alignment/truncated.bam", checkIfExists: true),
+                    []
+                ]
+                """
+            }
+        }
+
+        then {
+            assertAll(
+                { assert process.success },
+                { assert path(process.out.txt[0][1]).text.contains('truncated.bam was missing EOF block') }
+            )
+        }
+    }
+
+    test("stub") {
+
+        options "-stub"
+
+        when {
+            params {
+                outdir = "$outputDir"
+            }
+            process {
+                """
+                input[0] = [
+                    [ id:'S001' ],
+                    file("${baseDir}/tests/fixtures/alignment/sample1_rgid_with_id.bam", checkIfExists: true),
+                    file("${baseDir}/tests/fixtures/alignment/sample1_rgid_with_id.bam.bai", checkIfExists: true)
+                ]
+                """
+            }
+        }
+
+        then {
+            assertAll(
+                { assert process.success },
+                // same output name as a real run
+                { assert new File(process.out.txt[0][1]).name == 'S001.quickcheck.txt' }
+            )
+        }
+    }
+}

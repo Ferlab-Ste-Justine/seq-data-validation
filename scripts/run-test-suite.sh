@@ -14,14 +14,14 @@
 # Not covered here, left to CI: .github/workflows/nf-test.yml's NXF_VER
 # matrix only ever runs the full nf-test suite under this machine's single
 # installed Nextflow version (see step 5) -- it does NOT also run the full
-# suite under every CI-pinned version (24.10.2, 25.10.4, latest-everything),
+# suite under every CI-pinned version (24.10.5, 25.10.4, latest-everything),
 # since that would mean installing/switching Nextflow versions and roughly
 # quadrupling this script's runtime. Step 3 only smoke-checks the floor.
 #
 # Note on dependencies: the dry-run and lint steps need nothing but the
 # tools themselves, but the real (non-dry-run) nf-test suite still spins up
-# Docker containers, and its pipeline-level tests (tests/default.nf.test)
-# need the S3 test dataset synced locally (data-test/ -- see
+# Docker containers, and its pipeline-level tests (tests/*.nf.test) and some
+# module tests need the S3 test dataset synced locally (data-test/ -- see
 # scripts/run-smoke-tests.sh for the sync command). This script does NOT
 # include the ad hoc, manually-inspected `nextflow run` smoke tests -- see
 # scripts/run-smoke-tests.sh for those.
@@ -94,8 +94,7 @@ nf-test test --dryRun
 step "[5/6] nf-test full suite (--profile +docker)"
 # `+docker` is appended to each test's own profile (nf-test.config's default
 # "test"), rather than replacing it as `--profile test,docker` would.
-#nf-test test --profile +docker # skip for now, because many tests need to be updated (will fail if ran as is).
-nf-test test --profile +docker --tag pipeline,ci
+nf-test test --profile +docker
 
 step "[6/6] nf-core pipelines lint --release"
 nf-core pipelines lint --release

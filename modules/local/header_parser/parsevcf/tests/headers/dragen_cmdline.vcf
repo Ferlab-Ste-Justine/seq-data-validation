@@ -1,0 +1,8 @@
+##fileformat=VCFv4.2
+##source=DRAGEN_SV
+##cmdline=/opt/edico/bin/dragen --ref-dir /ephemeral/reference/index --output-directory /output/NA21119 --output-file-prefix NA21119 --bam-input /mount/bams/NA21119.bam
+##DRAGENCommandLine=<ID=dragen,Version="SW: 05.021.603.3.7.6, HW: 05.021.603",Date="Thu Apr 08 21:29:11 UTC 2021",CommandLineOptions="--ref-dir /ephemeral/reference/index --output-directory /output/NA21119/ --vc-sample-name=NA21119">
+##bcftools_viewCommand=view -r chr22:50000000-51000000 -Oz -o dragen3.7.6/NA21119.sv.vcf.gz /cephfs/test-data/NA21119/NA21119.sv.vcf.gz; Date=Fri Jan  9 21:00:00 2026
+##contig=<ID=chr22,length=50818468>
+##FORMAT=<ID=GT,Number=1,Type=String,Description="Genotype">
+#CHROM	POS	ID	REF	ALT	QUAL	FILTER	INFO	FORMAT	NA21119

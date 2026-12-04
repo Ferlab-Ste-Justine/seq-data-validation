@@ -1,0 +1,99 @@
+{
+    "-profile test -stub - validation only": {
+        "content": [
+            {
+                "BAM_FILE_INTEGRITY:PICARD_VALIDATESAMFILE": 2,
+                "BAM_FILE_INTEGRITY:SAMTOOLS_QUICKCHECK": 2,
+                "FASTQ_FILE_INTEGRITY:FQ_LINT": 1,
+                "FASTQ_FILE_INTEGRITY:SEQFU_CHECK": 1,
+                "GENERATE_MANIFEST:COMBINE_MANIFESTS": 2,
+                "GENERATE_MANIFEST:WRITE_MANIFEST": 2,
+                "MULTIQC": 1,
+                "VCF_FILE_INTEGRITY:GATK4_VALIDATEVARIANTS": 7
+            },
+            {
+                "GATK4_VALIDATEVARIANTS": {
+                    "gatk4": "4.5.0.0"
+                },
+                "PICARD_VALIDATESAMFILE": {
+                    "picard": "3.4.0"
+                },
+                "SAMTOOLS_QUICKCHECK": {
+                    "samtools": "1.22.1"
+                },
+                "SEQFU_CHECK": {
+                    "seqfu": "1.22.3"
+                },
+                "WRITE_MANIFEST": {
+                    "write_manifest.py": "write_manifest.py 1.0.0"
+                },
+                "Workflow": {
+                    "Ferlab-Ste-Justine/seq-data-validation": "v1.1.1"
+                }
+            }
+        ],
+        "timestamp": "2026-12-03T15:52:17.967336127",
+        "meta": {
+            "nf-test": "0.9.5",
+            "nextflow": "24.10.5"
+        }
+    },
+    "-profile test -stub - replace sample IDs": {
+        "content": [
+            {
+                "BAM_FILE_INTEGRITY:PICARD_VALIDATESAMFILE": 2,
+                "BAM_FILE_INTEGRITY:SAMTOOLS_QUICKCHECK": 2,
+                "BAM_ID_REPAIR:PARSE_BAM_HEADER": 2,
+                "BAM_ID_REPAIR:SAMTOOLS_INDEX": 2,
+                "BAM_ID_REPAIR:SAMTOOLS_REHEADER": 2,
+                "FASTQ_FILE_INTEGRITY:FQ_LINT": 1,
+                "FASTQ_FILE_INTEGRITY:SEQFU_CHECK": 1,
+                "GENERATE_MANIFEST:COMBINE_MANIFESTS": 2,
+                "GENERATE_MANIFEST:WRITE_MANIFEST": 2,
+                "MULTIQC": 1,
+                "PARSE_DRAGEN": 2,
+                "RENAME_FASTQ": 1,
+                "VCF_FILE_INTEGRITY:GATK4_VALIDATEVARIANTS": 7,
+                "VCF_ID_REPAIR:BCFTOOLS_REHEADER": 7,
+                "VCF_ID_REPAIR:PARSE_VCF_HEADER": 7
+            },
+            {
+                "GATK4_VALIDATEVARIANTS": {
+                    "gatk4": "4.5.0.0"
+                },
+                "PARSE_BAM_HEADER": {
+                    "bam_parse_header.py": "bam_parse_header.py 2.0.0"
+                },
+                "PARSE_DRAGEN": {
+                    "parse_dragen_files.py": "parse_dragen_files.py 1.0.0"
+                },
+                "PARSE_VCF_HEADER": {
+                    "vcf_parse_header.py": "vcf_parse_header.py 1.1.0"
+                },
+                "PICARD_VALIDATESAMFILE": {
+                    "picard": "3.4.0"
+                },
+                "SAMTOOLS_QUICKCHECK": {
+                    "samtools": "1.22.1"
+                },
+                "SAMTOOLS_REHEADER": {
+                    "samtools": "1.22.1"
+                },
+                "SEQFU_CHECK": {
+                    "seqfu": "1.22.3"
+                },
+                "WRITE_MANIFEST": {
+                    "write_manifest.py": "write_manifest.py 1.0.0"
+                },
+                "Workflow": {
+                    "Ferlab-Ste-Justine/seq-data-validation": "v1.1.1"
+                }
+            }
+        ],
+        "timestamp": "2026-12-03T15:51:51.876946814",
+        "meta": {
+            "nf-test": "0.9.5",
+            "nextflow": "24.10.5"
+        }
+    }
+}

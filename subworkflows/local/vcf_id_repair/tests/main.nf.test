@@ -1,39 +1,63 @@
-// Once you have added the required tests, please run the following command to build this file:
-// nf-core subworkflows test vcf_id_repair
+// Tests for VCF_ID_REPAIR, with the pipeline's module configuration
+// (conf/modules/fix_ID.config): the old sample ID is replaced in the VCF header
+// (sample column and command lines, including DRAGEN ##cmdline) and the file
+// name; variant records are not changed.
 nextflow_workflow {
 
     name "Test Subworkflow VCF_ID_REPAIR"
     script "../main.nf"
     workflow "VCF_ID_REPAIR"
-    config "./nextflow.config"
 
     tag "subworkflows"
-    tag "subworkflows_Ferlab-Ste-Justine"
+    tag "subworkflows_local"
     tag "subworkflows/vcf_id_repair"
-    // Tags for all modules used within this subworkflow.
-    tag "bcftools"
-    tag "bcftools/reheader"
 
-
-    // Test name indicating the test-data and file-format used
-    test("sarscov2 - [meta, vcf, tbi]") {
+    test("DRAGEN 3.7.6 SV VCF and 4.2.7 small variant VCF") {
 
         when {
+            params {
+                outdir = "$outputDir"
+            }
             workflow {
                 """
-                input[0] = [
-                    [ id:'out' ], // meta map
-                    file(params.modules_testdata_base_path + 'genomics/sarscov2/illumina/vcf/test.vcf.gz', checkIfExists: true),
-                    file(params.modules_testdata_base_path + 'genomics/sarscov2/illumina/vcf/test.vcf.gz.tbi', checkIfExists: true)
-                ]
+                input[0] = channel.of(
+                    [ [ id:'S001', sample:'S001', participant:'P001', old_id:'NA21119', fileType:'VCF' ],
+                        file("${baseDir}/data-test/dragen3.7.6/NA21119.chr22_50000000-51000000.sv.vcf.gz", checkIfExists: true),
+                        file("${baseDir}/data-test/dragen3.7.6/NA21119.chr22_50000000-51000000.sv.vcf.gz.tbi", checkIfExists: true) ],
+                    [ [ id:'S002', sample:'S002', participant:'P002', old_id:'NA21118', fileType:'VCF' ],
+                        file("${baseDir}/data-test/dragen4.2.7/NA21118.final.hard-filtered.chr22_50000000-51000000.vcf.gz", checkIfExists: true),
+                        file("${baseDir}/data-test/dragen4.2.7/NA21118.final.hard-filtered.chr22_50000000-51000000.vcf.gz.tbi", checkIfExists: true) ]
+                )
                 """
             }
         }
 
         then {
+            // new ID -> [ old ID, input VCF ]
+            def inputs = [
+                'S001': [ 'NA21119', "${baseDir}/data-test/dragen3.7.6/NA21119.chr22_50000000-51000000.sv.vcf.gz" ],
+                'S002': [ 'NA21118', "${baseDir}/data-test/dragen4.2.7/NA21118.final.hard-filtered.chr22_50000000-51000000.vcf.gz" ],
+            ]
+            def outputs = workflow.out.vcf_tbi.collectEntries { meta, vcf, tbi -> [ (meta.id): [ vcf, tbi ] ] }
             assertAll(
                 { assert workflow.success },
-                { assert snapshot( workflow.out ).match() }
+                { assert outputs.collectEntries { id, files -> [ (id): files.collect { new File(it).name } ] } == [
+                    'S001': [ 'S001.chr22_50000000-51000000.sv.vcf.gz', 'S001.chr22_50000000-51000000.sv.vcf.gz.tbi' ],
+                    'S002': [ 'S002.final.hard-filtered.chr22_50000000-51000000.vcf.gz', 'S002.final.hard-filtered.chr22_50000000-51000000.vcf.gz.tbi' ],
+                ] },
+                { inputs.each { id, info ->
+                    def (oldId, input) = info
+                    def header = path(outputs[id][0]).linesGzip.takeWhile { it.startsWith('#') }
+                    assert header.find { it.startsWith('#CHROM') }.split('\t').drop(9).toList() == [ id ]
+                    // the old ID is left nowhere in the header (DRAGEN ##cmdline lines included)
+                    assert !header.any { it.contains(oldId) }
+                    // variant records are unchanged
+                    assert path(outputs[id][0]).linesGzip.findAll { !it.startsWith('#') } == path(input).linesGzip.findAll { !it.startsWith('#') }
+                } },
+                { assert workflow.out.logs.collect { it[1] }.sort() == [
+                    "INFO - Successfully processed VCF - S001: NA21119.chr22_50000000-51000000.sv.vcf.gz -> S001.chr22_50000000-51000000.sv.vcf.gz",
+                    "INFO - Successfully processed VCF - S002: NA21118.final.hard-filtered.chr22_50000000-51000000.vcf.gz -> S002.final.hard-filtered.chr22_50000000-51000000.vcf.gz",
+                ] }
             )
         }
     }

@@ -1,0 +1,5 @@
+##fileformat=VCFv4.2
+##DRAGENCommandLine=<ID=dragen,CommandLineOptions="--output-file-prefix 1 --fastq-file1 /data/1_L001_R1.fastq.gz --RGID 1.L001 --RGSM 1 --lane L001 --library lib1">
+##contig=<ID=chr22,length=50818468>
+##FORMAT=<ID=GT,Number=1,Type=String,Description="Genotype">
+#CHROM	POS	ID	REF	ALT	QUAL	FILTER	INFO	FORMAT	1
