@@ -21,6 +21,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - [#36](https://github.com/Ferlab-Ste-Justine/seq-data-validation/pull/36) BIOINFO-255 Replace the old sample ID in every read group of a BAM/CRAM, in the header and in the `RG:Z` tag of each read, instead of assigning all reads to the first read group (`SAMTOOLS_ADDREPLACERG` replaced by the new `SAMTOOLS_RENAMERG` module). The old ID is only replaced when not attached to other letters or digits (e.g. old ID `1` no longer alters lane `L001`).
 - BIOINFO-262 Use the same GitHub Actions files as the fleet's other pipelines, before they move to `nf-pipeline-ci`: actions pinned by SHA, Java 17 for nf-test, 2 test shards, Nextflow 24.10.5, 25.10.4 and latest-everything, and the full test suite on releases and manual runs. CI runs every nf-test test again, without the `pipeline,ci` tag filter.
 - BIOINFO-262 Require Nextflow `>=24.10.5, <26.0.0`, like the fleet's other pipelines (was `>=24.10.2`).
+- BIOINFO-262 Lint with nf-core tools 4.1.0 (`nf_core_version` in `.nf-core.yml`, was 3.3.2), like the fleet's other pipelines. The template files are not synced to 4.1.0.
 - BIOINFO-262 Remove the unused `BCFTOOLS_HEAD` and `SAMTOOLS_SAMPLES` modules, and `.github/.dockstore.yml`. Update the nf-test plugins to nft-utils 1.0.0 and nft-bam 0.7.0.
 
 ### `Fixed`

@@ -65,6 +65,8 @@ step "[1/6] Verify installed nf-core CLI ($nf_core_installed) matches .nf-core.y
 if [[ "$nf_core_installed" != "$nf_core_pinned" ]]; then
     echo "  ERROR: installed nf-core ($nf_core_installed) != .nf-core.yml's nf_core_version ($nf_core_pinned)." >&2
     echo "  Run: pip install nf-core==$nf_core_pinned" >&2
+    echo "  Then delete ~/.nextflow/nf-core/wf-config-cache-*.json: a config cache written by another" >&2
+    echo "  nf-core version can make lint crash (IndexError in files_exist) or give wrong results." >&2
     exit 1
 fi
 
