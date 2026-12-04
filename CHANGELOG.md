@@ -35,6 +35,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - BIOINFO-262 With `--replace_sample_id`, the manifest step no longer fails for a sample whose samplesheet rows are all "other" files (TSV, JSON, ...).
 - BIOINFO-262 Replace the old sample ID in DRAGEN `##cmdline` VCF header lines too. Paths in command-line header lines are cut to file names without dropping the `##key=` or `--option=` before them.
 - BIOINFO-262 Fix `-stub` runs: add a stub to `RENAME_FASTQ`, and fix the stubs of `SAMTOOLS_QUICKCHECK`, `WRITE_MANIFEST`, `COMBINE_MANIFESTS` and `PARSER_PARSEVCF`.
+- BIOINFO-262 The software versions report (`pipeline_info/seq-data-validation_software_mqc_versions.yml` and MultiQC) lists the nf-core modules again: `SAMTOOLS_INDEX`, `BCFTOOLS_REHEADER` and `FQ_LINT` were missing.
 
 ## v1.1.1 - [13/03/26]
 

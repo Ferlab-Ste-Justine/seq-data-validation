@@ -98,13 +98,13 @@ Only old IDs that equal a lane, run or other dot-separated number are affected, 
 
 ## 2026-12-03 – Software versions report misses the nf-core modules
 
-**Status:** Pre-existing, not fixed (found while working on BIOINFO-262).
+**Status:** Fixed in BIOINFO-262 (found while working on it), except for `MULTIQC`.
 
 **Where:** `workflows/seq_data_validation.nf`, `softwareVersionsToYAML(topic_versions)`.
 
 **What:** `pipeline_info/seq-data-validation_software_mqc_versions.yml` (and the MultiQC report) only lists modules that send their `versions.yml` to the `versions` topic, i.e. the local modules. The nf-core modules (`SAMTOOLS_INDEX`, `BCFTOOLS_REHEADER`, `FQ_LINT`, `MULTIQC`) emit `versions` instead; their channels are mixed into `ch_versions`, which is never used. The tool versions of those 4 modules are therefore missing from every run.
 
-**Possible fix:** `softwareVersionsToYAML(topic_versions.mix(ch_versions))` or the equivalent for this template version, then update the `versions` snapshots of the pipeline tests.
+**Fix:** `softwareVersionsToYAML(ch_versions.mix(topic_versions))`. The versions snapshots of the pipeline tests now list `SAMTOOLS_INDEX`, `BCFTOOLS_REHEADER` and `FQ_LINT`. `MULTIQC` stays missing: the versions report is one of its inputs, so its own version cannot be in it (the nf-core 4.1.0 template leaves it out for the same reason).
 
 ## 2026-12-03 – CRAM files may not need `SAMTOOLS_RENAMERG`
 

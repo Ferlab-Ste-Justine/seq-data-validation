@@ -2,6 +2,12 @@
     "-profile test - decimal IDs 0100.1 and 0200.10": {
         "content": [
             {
+                "BCFTOOLS_REHEADER": {
+                    "bcftools": 1.22
+                },
+                "FQ_LINT": {
+                    "fq": "0.12.0 (2024-07-08)"
+                },
                 "GATK4_VALIDATEVARIANTS": {
                     "gatk4": "4.5.0.0"
                 },
@@ -16,6 +22,9 @@
                 },
                 "PICARD_VALIDATESAMFILE": {
                     "picard": "3.4.0"
+                },
+                "SAMTOOLS_INDEX": {
+                    "samtools": "1.22.1"
                 },
                 "SAMTOOLS_QUICKCHECK": {
                     "samtools": "1.22.1"
@@ -34,7 +43,7 @@
                 }
             }
         ],
-        "timestamp": "2026-12-03T16:07:29.655748693",
+        "timestamp": "2026-12-04T19:00:19.890570681",
         "meta": {
             "nf-test": "0.9.5",
             "nextflow": "24.10.5"

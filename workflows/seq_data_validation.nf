@@ -223,7 +223,11 @@ workflow SEQ_DATA_VALIDATION {
     //
     // Collate and save software versions
     //
-    softwareVersionsToYAML(topic_versions)
+    // Local modules send their versions.yml to the 'versions' topic; nf-core
+    // modules (SAMTOOLS_INDEX, BCFTOOLS_REHEADER, FQ_LINT) emit theirs, gathered
+    // in ch_versions. MULTIQC's version cannot be listed: the report is one of
+    // its inputs.
+    softwareVersionsToYAML(ch_versions.mix(topic_versions))
         .collectFile(
             storeDir: "${params.outdir}/pipeline_info",
             name:  'seq-data-validation_software_'  + 'mqc_'  + 'versions.yml',

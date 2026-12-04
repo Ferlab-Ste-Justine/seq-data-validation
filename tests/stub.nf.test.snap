@@ -12,6 +12,9 @@
                 "VCF_FILE_INTEGRITY:GATK4_VALIDATEVARIANTS": 7
             },
             {
+                "FQ_LINT": {
+                    "fq": "0.12.0 (2024-07-08)"
+                },
                 "GATK4_VALIDATEVARIANTS": {
                     "gatk4": "4.5.0.0"
                 },
@@ -32,7 +35,7 @@
                 }
             }
         ],
-        "timestamp": "2026-12-03T15:52:17.967336127",
+        "timestamp": "2026-12-04T19:02:56.123684666",
         "meta": {
             "nf-test": "0.9.5",
             "nextflow": "24.10.5"
@@ -58,6 +61,12 @@
                 "VCF_ID_REPAIR:PARSE_VCF_HEADER": 7
             },
             {
+                "BCFTOOLS_REHEADER": {
+                    "bcftools": 1.22
+                },
+                "FQ_LINT": {
+                    "fq": "0.12.0 (2024-07-08)"
+                },
                 "GATK4_VALIDATEVARIANTS": {
                     "gatk4": "4.5.0.0"
                 },
@@ -72,6 +81,9 @@
                 },
                 "PICARD_VALIDATESAMFILE": {
                     "picard": "3.4.0"
+                },
+                "SAMTOOLS_INDEX": {
+                    "samtools": "1.22.1"
                 },
                 "SAMTOOLS_QUICKCHECK": {
                     "samtools": "1.22.1"
@@ -90,7 +102,7 @@
                 }
             }
         ],
-        "timestamp": "2026-12-03T15:51:51.876946814",
+        "timestamp": "2026-12-04T19:02:29.721402695",
         "meta": {
             "nf-test": "0.9.5",
             "nextflow": "24.10.5"

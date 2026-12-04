@@ -3,6 +3,12 @@
         "content": [
             41,
             {
+                "BCFTOOLS_REHEADER": {
+                    "bcftools": 1.22
+                },
+                "FQ_LINT": {
+                    "fq": "0.12.0 (2024-07-08)"
+                },
                 "GATK4_VALIDATEVARIANTS": {
                     "gatk4": "4.5.0.0"
                 },
@@ -17,6 +23,9 @@
                 },
                 "PICARD_VALIDATESAMFILE": {
                     "picard": "3.4.0"
+                },
+                "SAMTOOLS_INDEX": {
+                    "samtools": "1.22.1"
                 },
                 "SAMTOOLS_QUICKCHECK": {
                     "samtools": "1.22.1"
@@ -169,7 +178,7 @@
                 "S002.quickcheck.txt:md5,d41d8cd98f00b204e9800998ecf8427e"
             ]
         ],
-        "timestamp": "2026-12-03T16:10:32.519934705",
+        "timestamp": "2026-12-04T19:01:30.988414029",
         "meta": {
             "nf-test": "0.9.5",
             "nextflow": "24.10.5"
