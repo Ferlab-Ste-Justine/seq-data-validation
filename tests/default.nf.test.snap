@@ -13,7 +13,7 @@
                     "parse_dragen_files.py": "parse_dragen_files.py 1.0.0"
                 },
                 "PARSE_VCF_HEADER": {
-                    "vcf_parse_header.py": "vcf_parse_header.py 1.0.1"
+                    "vcf_parse_header.py": "vcf_parse_header.py 1.1.0"
                 },
                 "PICARD_VALIDATESAMFILE": {
                     "picard": "3.4.0"
@@ -129,20 +129,20 @@
                 "multiqc_citations.txt:md5,4c806e63a283ec1b7e78cdae3a923d4f",
                 "S001.validatesam.hist.txt:md5,50b8308ddc929e9986c408fc13ced0f5",
                 "S002.validatesam.hist.txt:md5,5552cfeb9cdab03b325eaaf0f4f30e09",
-                "S001.candidateSV.chr22_50000000-51000000.vcf.gz:md5,4c48b5600def8b6ce758fd2ef4f9fa5d",
-                "S001.candidateSV.chr22_50000000-51000000.vcf.gz.tbi:md5,37985d016a154234a13eadc6fcead9fc",
+                "S001.candidateSV.chr22_50000000-51000000.vcf.gz:md5,a5517c4b748b26bb91e253baa64b1854",
+                "S001.candidateSV.chr22_50000000-51000000.vcf.gz.tbi:md5,00698c670facf5fd371c7766dfb681c8",
                 "S001.candidate_metrics.csv:md5,ff6dd72c88ee8d4fdc50f9bd0510c241",
                 "S001.chr22.cnv.gff3:md5,535eea6aa08b8404fb90f14a6715f14c",
                 "S001.chr22.roh.bed:md5,6251ec787abcd4263004d65ac2574f10",
                 "S001.chr22.target.counts.gz:md5,76ee9a0222442f5359eb07741815692e",
                 "S001.chr22_50000000-51000000.bam:md5,70b5b3317ef681401e7ef0c74e544865",
                 "S001.chr22_50000000-51000000.bam.bai:md5,338e9f249a1580a967dccddacef00c54",
-                "S001.chr22_50000000-51000000.cnv.vcf.gz:md5,3af68a73e21bc277164f1161c9ef5665",
+                "S001.chr22_50000000-51000000.cnv.vcf.gz:md5,7bf86a7862d451e4ceed755746f365f3",
                 "S001.chr22_50000000-51000000.cnv.vcf.gz.tbi:md5,27e93a06db23d31bb8575b9ef2d8dd57",
-                "S001.chr22_50000000-51000000.g.vcf.gz:md5,e763a4c4a1ab1c6e6d9d448aef8478d4",
-                "S001.chr22_50000000-51000000.g.vcf.gz.tbi:md5,21970530721639b27f4b984620ecaca5",
-                "S001.chr22_50000000-51000000.sv.vcf.gz:md5,7648333506a996a57b0796e6cb4f27e8",
-                "S001.chr22_50000000-51000000.sv.vcf.gz.tbi:md5,a284cfad337bfa073ede484c753059ea",
+                "S001.chr22_50000000-51000000.g.vcf.gz:md5,7f50d95adac897eae7ec59ba4f909218",
+                "S001.chr22_50000000-51000000.g.vcf.gz.tbi:md5,56c44befec385d958efd26452acf6bfe",
+                "S001.chr22_50000000-51000000.sv.vcf.gz:md5,8b06d58fad4d62c35af7eb99242cb5d0",
+                "S001.chr22_50000000-51000000.sv.vcf.gz.tbi:md5,887be22fa0f77500ebf7be56f587f431",
                 "S001.cnv.excluded_intervals.bed.gz:md5,24ddeaaef0e6e90043e8fd5794f0a2c9",
                 "S001.cnv.igv_session.small.xml:md5,0191e36a58913424ec162d58289fbd58",
                 "S001.cnv_metrics.csv:md5,652afe259de6f569af4eb6bcc216f57d",
@@ -156,11 +156,11 @@
                 "S002.SRR764716_2.filt.sub50.fastq.gz:md5,d35a84af4e214e36c120e367c2d981f2",
                 "S002.chr22_50000000-51000000.cram:md5,987dab44a67995fb5e015d123cb5a6df",
                 "S002.chr22_50000000-51000000.cram.crai:md5,bd77fa9ed5cde917d0097421b74564f1",
-                "S002.final.cnv_sv.chr22.vcf.gz:md5,8168ced908912dedee0921583e6ab869",
+                "S002.final.cnv_sv.chr22.vcf.gz:md5,b7056f4f61ae2ce28bafca28c75238b0",
                 "S002.final.cnv_sv.chr22.vcf.gz.tbi:md5,3b3ecbc423c4a8a84175f55bf5a22512",
                 "S002.final.cyp2b6.tsv:md5,ddb514ea870bd0f564152ad9b89224fd",
-                "S002.final.hard-filtered.chr22_50000000-51000000.vcf.gz:md5,e8b01ce300c1c09b1c6b2ede60717460",
-                "S002.final.hard-filtered.chr22_50000000-51000000.vcf.gz.tbi:md5,298f796b63bcd8f6a0ce0f07b59c286f",
+                "S002.final.hard-filtered.chr22_50000000-51000000.vcf.gz:md5,861ad7249a5cc7e90d842904c2cb99d3",
+                "S002.final.hard-filtered.chr22_50000000-51000000.vcf.gz.tbi:md5,52e1bd539b107208a64621644fda1c6f",
                 "S002.final.hla_full_resolution_EM.tsv:md5,1c9789d1a6a6b470a20da2480cdce369",
                 "S002.final.star_allele.json:md5,7365f6b5e4fbd6fa87e7c0c723982f39",
                 "S002.final.targeted.nodata.vcf.gz:md5,95c8ada94005fe7ff8c78ae6ec901d1d",
@@ -169,10 +169,10 @@
                 "S002.quickcheck.txt:md5,d41d8cd98f00b204e9800998ecf8427e"
             ]
         ],
-        "timestamp": "2026-11-27T20:15:24.688253647",
+        "timestamp": "2026-12-03T16:10:32.519934705",
         "meta": {
             "nf-test": "0.9.5",
-            "nextflow": "24.10.2"
+            "nextflow": "24.10.5"
         }
     }
 }

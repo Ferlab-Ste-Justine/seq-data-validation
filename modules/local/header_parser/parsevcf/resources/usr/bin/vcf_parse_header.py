@@ -7,7 +7,24 @@ import sys
 import logging
 import pysam.bcftools
 
-VERSION = "1.0.1"
+VERSION = "1.1.0"
+
+# Header lines holding a command line: DRAGEN writes ##DRAGENCommandLine=<...>
+# and ##cmdline=..., GATK ##GATKCommandLine=<...>, bcftools ##bcftools_viewCommand=...
+COMMAND_LINE = re.compile(r"##.*(command|cmdline)", re.IGNORECASE)
+
+# A path: characters other than whitespace, quotes, '=', ',' and '<>', holding a
+# '/'. Excluding '=' keeps the '##cmdline=' prefix and '--option=' names.
+PATH_LIKE = re.compile(r"[^\s=\"',<>]*/[^\s\"',<>]*")
+
+
+def id_pattern(sample_id):
+    """
+    Match sample_id as a whole token: not attached to other letters or digits,
+    so that e.g. old ID '1' is not replaced inside 'L001' (same rule as
+    bam_parse_header.py)
+    """
+    return re.compile(r"(?<![A-Za-z0-9])" + re.escape(sample_id) + r"(?![A-Za-z0-9])")
 
 
 def process_header(header, old_id, new_id, out) -> None:
@@ -22,15 +39,13 @@ def process_header(header, old_id, new_id, out) -> None:
     with open(out, "wt", encoding="utf-8") as outfile:
         for line in header:
             # Replace all substrings that look like a path with their basename
-            if re.match(r"##.*Command.*", line):
+            if COMMAND_LINE.match(line):
                 # Remove path components from any file paths in the Command line
-                line = re.sub(
-                    r"([^\s]+/[^\s]+)", lambda m: os.path.basename(m.group(0)), line
+                line = PATH_LIKE.sub(
+                    lambda m: os.path.basename(m.group(0).rstrip("/")) or m.group(0), line
                 )
-                # Replace any occurance of old_id with new_id
-                line = re.sub(
-                    r"(?=[^\W]?)" + re.escape(old_id) + r"(?=[^\W]?|$)", new_id, line
-                )
+                # Replace any occurrence of old_id with new_id
+                line = id_pattern(old_id).sub(lambda _m: new_id, line)
             elif line.startswith("#CHROM"):
                 try:
                     # Sample IDs start from the 10th column

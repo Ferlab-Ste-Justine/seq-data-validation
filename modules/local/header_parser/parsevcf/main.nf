@@ -35,8 +35,6 @@ process PARSER_PARSEVCF {
     stub:
     def prefix = task.ext.prefix ?: "${meta.id}"
     """
-    echo $args
-
     touch ${prefix}.new.header.vcf
 
     cat <<-END_VERSIONS > versions.yml

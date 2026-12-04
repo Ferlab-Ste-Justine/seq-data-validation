@@ -12,7 +12,7 @@
                     "parse_dragen_files.py": "parse_dragen_files.py 1.0.0"
                 },
                 "PARSE_VCF_HEADER": {
-                    "vcf_parse_header.py": "vcf_parse_header.py 1.0.1"
+                    "vcf_parse_header.py": "vcf_parse_header.py 1.1.0"
                 },
                 "PICARD_VALIDATESAMFILE": {
                     "picard": "3.4.0"
@@ -34,10 +34,10 @@
                 }
             }
         ],
-        "timestamp": "2026-11-27T21:09:57.373853973",
+        "timestamp": "2026-12-03T16:07:29.655748693",
         "meta": {
             "nf-test": "0.9.5",
-            "nextflow": "24.10.2"
+            "nextflow": "24.10.5"
         }
     }
 }

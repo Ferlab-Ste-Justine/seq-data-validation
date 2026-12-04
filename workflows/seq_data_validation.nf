@@ -206,6 +206,9 @@ workflow SEQ_DATA_VALIDATION {
             [ key.getGroupTarget(), types_list, files1, files2 ]
         }
         .join( ch_others_manifest, remainder: true )
+        // A sample with only "other" files (CSV, JSON, ...) has no FASTQ/BAM/VCF
+        // entry, so the join emits [ meta, null, others_manifest ]
+        .map { row -> row.size() == 3 ? [ row[0], [], [], [], row[2] ] : row }
 
     GENERATE_MANIFEST ( ch_manifest_input )
 
