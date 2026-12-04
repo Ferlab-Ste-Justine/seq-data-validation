@@ -4,6 +4,7 @@ nf_core_version: 3.3.2
 
 lint:
   files_unchanged:
+    - .github/workflows/linting.yml # Same file as the fleet's other pipelines (actions pinned by SHA), not the nf-core template's.
     - .prettierignore
     - LICENSE
     - .prettierignore
@@ -34,6 +35,9 @@ lint:
   multiqc_config:
     - report_comment
   files_exist:
+    - .github/workflows/awstest.yml # Not used by this pipeline's CI, like the fleet's other pipelines.
+    - .github/workflows/awsfulltest.yml
+    - .github/.dockstore.yml # Removed, like in the fleet's other pipelines: not published on Dockstore.
     - assets/email_template.html
     - assets/sendmail_template.txt
     - assets/email_template.txt

@@ -12,6 +12,11 @@ on:
   release:
     types: [published]
   workflow_dispatch:
+    inputs:
+      run_all:
+        description: "Run the full test suite (ignore --changed-since)"
+        type: boolean
+        default: true
 
 # Cancel if a newer run is started
 concurrency:
@@ -25,6 +30,10 @@ env:
   NXF_ANSI_LOG: false
   NXF_SINGULARITY_CACHEDIR: ${{ github.workspace }}/.singularity
   NXF_SINGULARITY_LIBRARYDIR: ${{ github.workspace }}/.singularity
+  # Pull requests only test what the PR changes (nf-test --changed-since HEAD^). Releases
+  # and manual runs test everything: with --changed-since, a manual run would only cover
+  # the branch's last commit.
+  RUN_ALL: ${{ github.event_name == 'release' || (github.event_name == 'workflow_dispatch' && inputs.run_all) }}
 
 jobs:
   nf-test-changes:
@@ -41,9 +50,18 @@ jobs:
           rm -rf ./* || true
           rm -rf ./.??* || true
           ls -la ./
-      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
         with:
           fetch-depth: 0
+
+      # get-shards runs nf-test without setup-nextflow (which is what installs
+      # Java 17 in the test jobs), so pin the JVM here rather than depend on the
+      # runner image's default -- nf-test 0.9.2 can't run on Java 25.
+      - name: Set up Java
+        uses: actions/setup-java@8df1039502a15bceb9433410b1a100fbe190c53b # v4.5.0
+        with:
+          java-version: "17"
+          distribution: "zulu"
 
       - name: get number of shards
         id: set-shards
@@ -51,7 +69,8 @@ jobs:
         env:
           NFT_VER: ${{ env.NFT_VER }}
         with:
-          max_shards: 1
+          max_shards: 2
+          run_all: ${{ env.RUN_ALL }}
 
       - name: debug
         run: |
@@ -72,7 +91,7 @@ jobs:
         isMain:
           - ${{ github.base_ref == 'master' || github.base_ref == 'main' }}
         NXF_VER:
-          - "24.10.2"
+          - "24.10.5"
           - "25.10.4"
           - "latest-everything"
     env:
@@ -81,16 +100,18 @@ jobs:
       NXF_FILE_ROOT: ${{ github.workspace }}
 
     steps:
-      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
         with:
           fetch-depth: 0
 
       - name: Copy test data from S3
-        run: | # the s3 client is already installed in the ubuntu-24.04 image
-          AWS_ACCESS_KEY_ID="${{ secrets.FERLAB_PUBLIC_DATASET_READ_AWS_ACCESS_KEY_ID }}" \
-          AWS_SECRET_ACCESS_KEY="${{ secrets.FERLAB_PUBLIC_DATASET_READ_AWS_SECRET_ACCESS_KEY }}" \
-          AWS_DEFAULT_REGION=ca-central-1 \
-          aws s3 cp s3://ferlab-public-dataset/nextflow/seq-data-validation/V1/data-test data-test --recursive
+        uses: ./.github/actions/copy-test-data
+        with:
+          aws_access_key_id: ${{ secrets.FERLAB_PUBLIC_DATASET_READ_AWS_ACCESS_KEY_ID }}
+          aws_secret_access_key: ${{ secrets.FERLAB_PUBLIC_DATASET_READ_AWS_SECRET_ACCESS_KEY }}
+
+      - name: Disk space cleanup
+        uses: jlumbroso/free-disk-space@54081f138730dfa15788a46383842cd2f914a1be # v1.3.1
 
       - name: Run nf-test
         id: run_nf_test
@@ -103,9 +124,7 @@ jobs:
           profile: ${{ matrix.profile }}
           shard: ${{ matrix.shard }}
           total_shards: ${{ env.TOTAL_SHARDS }}
-          # "pipeline": pipeline tests; "ci": local module tests that are up to date
-          # (the other local module tests are out of date, see docs/journal.md)
-          tags: "pipeline,ci"
+          run_all: ${{ env.RUN_ALL }}
 
       - name: Report test status
         if: ${{ always() }}
@@ -123,7 +142,7 @@ jobs:
           fi
 
   confirm-pass:
-    needs: [nf-test]
+    needs: [nf-test-changes, nf-test]
     if: always()
     runs-on: # use GitHub runners
       - "ubuntu-24.04"
