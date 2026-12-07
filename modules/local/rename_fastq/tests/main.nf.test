@@ -21,7 +21,7 @@ nextflow_process {
                 input[0] = [
                     [ id:'S002', sample:'0200.10', old_id:'NA21118' ],
                     [ file("${moduleTestDir}/fastq/NA21118_S1_L001_R1_001.fastq.gz", checkIfExists: true),
-                      file("${moduleTestDir}/fastq/NA21118_S1_L001_R2_001.fastq.gz", checkIfExists: true) ]
+                        file("${moduleTestDir}/fastq/NA21118_S1_L001_R2_001.fastq.gz", checkIfExists: true) ]
                 ]
                 """
             }
@@ -48,7 +48,7 @@ nextflow_process {
                 input[0] = [
                     [ id:'S002', sample:'S002', old_id:'NA21118' ],
                     [ file("${baseDir}/data-test/fastq/NA21118/SRR764716_1.filt.sub50.fastq.gz", checkIfExists: true),
-                      file("${baseDir}/data-test/fastq/NA21118/SRR764716_2.filt.sub50.fastq.gz", checkIfExists: true) ]
+                        file("${baseDir}/data-test/fastq/NA21118/SRR764716_2.filt.sub50.fastq.gz", checkIfExists: true) ]
                 ]
                 """
             }
@@ -75,7 +75,7 @@ nextflow_process {
                 input[0] = [
                     [ id:'S002', sample:'0200.10', old_id:'NA21118' ],
                     [ file("${moduleTestDir}/fastq/NA21118_S1_L001_R1_001.fastq.gz", checkIfExists: true),
-                      file("${moduleTestDir}/fastq/NA21118_S1_L001_R2_001.fastq.gz", checkIfExists: true) ]
+                        file("${moduleTestDir}/fastq/NA21118_S1_L001_R2_001.fastq.gz", checkIfExists: true) ]
                 ]
                 """
             }
