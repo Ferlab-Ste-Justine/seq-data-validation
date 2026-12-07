@@ -38,9 +38,12 @@ nextflow_workflow {
             def fasta = "${fixtures}/tiny.fa"
             // output file name -> [ alignment, index ]
             def outputs = workflow.out.bam_bai.collectEntries { _meta, aln, idx -> [ (new File(aln).name): [ aln, idx ] ] }
-            // nft-bam: open a new object for each call (a reader is closed after one call)
-            def readGroups = { path -> cram(path, fasta).getHeader().findAll { it.startsWith('@RG') } }
-            def samLines = { path -> cram(path, fasta).getSamLines() }
+            // nft-bam: bam() for BAM, cram() with the reference for CRAM. Open a new
+            // object for each call (a reader is closed after one call)
+            def reader = { path -> path.toString().endsWith('.cram') ? cram(path, fasta) : bam(path) }
+            def header = { path -> reader(path).getHeader() }
+            def readGroups = { path -> header(path).findAll { it.startsWith('@RG') } }
+            def samLines = { path -> reader(path).getSamLines() }
             def renamed = { lines -> lines.collect { it.replace('RG:Z:sample1_', 'RG:Z:S001_') } }
             assertAll(
                 { assert workflow.success },
@@ -61,7 +64,7 @@ nextflow_workflow {
                         "@RG\tID:S001_L1\tLB:lib1\tPL:ILLUMINA\tPU:FC1.1\tSM:S001",
                         "@RG\tID:S001_L2\tLB:lib1\tPL:ILLUMINA\tPU:FC1.2\tSM:S001",
                     ]
-                    assert !cram(output, fasta).getHeader().any { it.contains('sample1') }
+                    assert !header(output).any { it.contains('sample1') }
                     assert samLines(output) == renamed(samLines(input))
                 } },
 
@@ -72,7 +75,7 @@ nextflow_workflow {
                         "@RG\tID:FC1.1\tLB:lib1\tPL:ILLUMINA\tPU:FC1.1\tSM:S001",
                         "@RG\tID:FC1.2\tLB:lib1\tPL:ILLUMINA\tPU:FC1.2\tSM:S001",
                     ]
-                    assert !cram(output, fasta).getHeader().any { it.contains('sample1') }
+                    assert !header(output).any { it.contains('sample1') }
                     assert samLines(output) == samLines("${fixtures}/sample1_rgid_without_id.bam")
                 } },
 
