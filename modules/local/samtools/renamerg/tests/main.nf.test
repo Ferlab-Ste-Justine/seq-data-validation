@@ -76,7 +76,7 @@ nextflow_process {
                 { assert new File(output).name == 'S001.cram' },
                 { assert cram(output, fasta).getHeader() == new File("${fixtures}/S001_rgid_with_id.header.sam").readLines() },
                 { assert cram(output, fasta).getSamLines() == cram("${fixtures}/sample1_rgid_with_id.cram", fasta).getSamLines().collect { it.replace('RG:Z:sample1_', 'RG:Z:S001_') } },
-                // the temporary file written before the header is restored is removed
+                // no .renamerg.tmp file left: the module writes the CRAM there first, and deletes it once the new header is put back
                 { assert !new File(output).parentFile.list().any { it.endsWith('.renamerg.tmp') } }
             )
         }
