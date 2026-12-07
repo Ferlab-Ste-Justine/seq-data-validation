@@ -30,10 +30,16 @@ process SAMTOOLS_RENAMERG {
     // don't expose internal paths (cheap for CRAM: only the header is rewritten).
     def out_file = file_type == 'cram' ? "${prefix}.renamerg.tmp" : "${prefix}.${file_type}"
     def restore_header = file_type == 'cram' ? "samtools reheader --no-PG ${header} ${out_file} > ${prefix}.${file_type} && rm ${out_file}" : ''
+    // Both samtools commands of the pipe read the reference at the same time to
+    // decode and encode CRAM. Without a .fai next to it, each builds one, and one
+    // can read the other's partly written index and fail ("ref ... not present").
+    // Build it once first.
+    def index_reference = reference && file_type == 'cram' ? "[ -e ${reference}.fai ] || samtools faidx ${reference}" : ''
     // One pass over the reads: replace the header with the new one, and rename
     // the RG:Z tag of each read whose read group ID is listed in rg_map
     // (samtools addreplacerg can only assign a single read group).
     """
+    ${index_reference}
     samtools view --no-PG -@ ${task.cpus} $ref_arg $input \\
         | awk -v map=${rg_map} '
             BEGIN {

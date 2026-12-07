@@ -36,6 +36,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - [#37](https://github.com/Ferlab-Ste-Justine/seq-data-validation/pull/37) BIOINFO-262 Replace the old sample ID in DRAGEN `##cmdline` VCF header lines too. Paths in command-line header lines are cut to file names without dropping the `##key=` or `--option=` before them.
 - [#37](https://github.com/Ferlab-Ste-Justine/seq-data-validation/pull/37) BIOINFO-262 Fix `-stub` runs: add a stub to `RENAME_FASTQ`, and fix the stubs of `SAMTOOLS_QUICKCHECK`, `WRITE_MANIFEST`, `COMBINE_MANIFESTS` and `PARSER_PARSEVCF`.
 - [#37](https://github.com/Ferlab-Ste-Justine/seq-data-validation/pull/37) BIOINFO-262 The software versions report (`pipeline_info/seq-data-validation_software_mqc_versions.yml` and MultiQC) lists the nf-core modules again: `SAMTOOLS_INDEX`, `BCFTOOLS_REHEADER` and `FQ_LINT` were missing.
+- [#37](https://github.com/Ferlab-Ste-Justine/seq-data-validation/pull/37) BIOINFO-262 `SAMTOOLS_RENAMERG` could fail now and then on CRAM files (`Reference file given, but ref ... not present`): its two `samtools view` commands each built the reference index at the same time when no `.fai` was next to the FASTA. The index is now built once before them.
 
 ## v1.1.1 - [13/03/26]
 
