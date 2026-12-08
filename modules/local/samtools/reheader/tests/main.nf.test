@@ -1,6 +1,7 @@
 // Tests for SAMTOOLS_REHEADER: the header of a BAM/CRAM is replaced, reads are
-// left as they are. Used by BAM_ID_REPAIR when no read group ID holds the old
-// sample ID. Inputs are 4-read files in tests/fixtures/alignment.
+// left as they are. Used by BAM_ID_REPAIR for every CRAM file, and for BAM files
+// whose read group IDs don't hold the old sample ID. Inputs are 4-read files in
+// tests/fixtures/alignment.
 nextflow_process {
 
     name "Test Process SAMTOOLS_REHEADER"
@@ -42,7 +43,7 @@ nextflow_process {
         }
     }
 
-    test("CRAM - header replaced, reads follow the renamed read groups") {
+    test("CRAM 3.1 - header replaced, reads follow the renamed read groups") {
 
         when {
             params {
@@ -72,7 +73,9 @@ nextflow_process {
                 ] },
                 // CRAM stores the read group of each read as an index into the header's
                 // @RG lines, not as text: renaming @RG IDs (same order) renames the reads too
-                { assert cram(output, fasta).getSamLines() == cram("${fixtures}/sample1_rgid_with_id.cram", fasta).getSamLines().collect { it.replace('RG:Z:sample1_', 'RG:Z:S001_') } }
+                { assert cram(output, fasta).getSamLines() == cram("${fixtures}/sample1_rgid_with_id.cram", fasta).getSamLines().collect { it.replace('RG:Z:sample1_', 'RG:Z:S001_') } },
+                // reads are copied as they are: the CRAM version of the input (bytes 5-6) is kept
+                { assert new File(output).bytes[4..5].collect { it as int } == [ 3, 1 ] }
             )
         }
     }

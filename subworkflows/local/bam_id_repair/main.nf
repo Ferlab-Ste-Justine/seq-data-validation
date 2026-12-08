@@ -10,7 +10,6 @@ workflow BAM_ID_REPAIR {
 
     take:
     ch_input // channel: [ mandatory ] meta, bam/cram, bai/crai
-    reference  // channel: [ optional ] reference fasta file
 
     main:
     ch_versions = channel.empty()
@@ -23,20 +22,22 @@ workflow BAM_ID_REPAIR {
 
     PARSE_BAM_HEADER(ch_bam_header)
 
-    // Files whose read group IDs contain the old sample ID need the RG:Z tag of
-    // every read renamed (one pass over the reads); the others only need their
-    // header replaced.
+    // BAM files whose read group IDs contain the old sample ID need the RG:Z
+    // tag of every read renamed (one pass over the reads). The other files only
+    // need their header replaced, CRAM included: CRAM stores the read group of
+    // each read as an index into the header's @RG lines, not as text, so the
+    // reads follow the renamed @RG lines (bam_parse_header.py keeps their order).
     ch_branch = ch_input
         .join(PARSE_BAM_HEADER.out.header)
         .join(PARSE_BAM_HEADER.out.rg_map, remainder: true)
         .branch { meta, bam, _bai, header, rg_map ->
-            rename_rg: rg_map
+            rename_rg: rg_map && bam.getExtension() == 'bam'
                 return [ meta, bam, header, rg_map ]
             reheader_only: true
                 return [ meta, bam, header ]
         }
 
-    SAMTOOLS_RENAMERG(ch_branch.rename_rg, reference)
+    SAMTOOLS_RENAMERG(ch_branch.rename_rg)
 
     // Replace header in bam/cram
     SAMTOOLS_REHEADER(ch_branch.reheader_only)

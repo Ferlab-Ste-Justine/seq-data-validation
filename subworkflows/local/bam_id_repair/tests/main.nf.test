@@ -1,8 +1,10 @@
 // Tests for BAM_ID_REPAIR, with the pipeline's module configuration
-// (conf/modules/fix_ID.config). Files whose read group IDs hold the old sample
-// ID go through SAMTOOLS_RENAMERG (header and RG:Z tag of every read renamed);
-// the others through SAMTOOLS_REHEADER (header only). Inputs are 4-read files in
-// tests/fixtures/alignment, with 2 read groups and old sample ID 'sample1'.
+// (conf/modules/fix_ID.config). BAM files whose read group IDs hold the old
+// sample ID go through SAMTOOLS_RENAMERG (header and RG:Z tag of every read
+// renamed); the others through SAMTOOLS_REHEADER (header only), CRAM included:
+// its reads follow the renamed @RG lines. Inputs are 4-read files in
+// tests/fixtures/alignment (the CRAM is CRAM 3.1), with 2 read groups and old
+// sample ID 'sample1'.
 nextflow_workflow {
 
     name "Test Subworkflow BAM_ID_REPAIR"
@@ -28,7 +30,6 @@ nextflow_workflow {
                     [ meta + [ fileType:'BAM', file_id:2 ], file("\${fixtures}/sample1_rgid_without_id.bam", checkIfExists: true), file("\${fixtures}/sample1_rgid_without_id.bam.bai", checkIfExists: true) ],
                     [ meta + [ fileType:'CRAM', file_id:3 ], file("\${fixtures}/sample1_rgid_with_id.cram", checkIfExists: true), file("\${fixtures}/sample1_rgid_with_id.cram.crai", checkIfExists: true) ]
                 )
-                input[1] = file("\${fixtures}/tiny.fa", checkIfExists: true)
                 """
             }
         }
@@ -53,8 +54,10 @@ nextflow_workflow {
                     'S001_rgid_with_id.cram': 'S001_rgid_with_id.cram.crai',
                     'S001_rgid_without_id.bam': 'S001_rgid_without_id.bam.bai',
                 ] },
-                // one route per file: RG:Z tags renamed only where the read group IDs hold the old ID
-                { assert workflow.trace.succeeded().collect { it.name.replaceAll(/ \(.*\)$/, '') - 'BAM_ID_REPAIR:' }.countBy { it }.subMap('SAMTOOLS_RENAMERG', 'SAMTOOLS_REHEADER') == [ SAMTOOLS_RENAMERG: 2, SAMTOOLS_REHEADER: 1 ] },
+                // one route per file: reads rewritten only for the BAM whose read group IDs hold the old ID
+                { assert workflow.trace.succeeded().collect { it.name.replaceAll(/ \(.*\)$/, '') - 'BAM_ID_REPAIR:' }.countBy { it }.subMap('SAMTOOLS_RENAMERG', 'SAMTOOLS_REHEADER') == [ SAMTOOLS_RENAMERG: 1, SAMTOOLS_REHEADER: 2 ] },
+                // the CRAM only gets a new header: its version (bytes 5-6) is kept
+                { assert new File(outputs['S001_rgid_with_id.cram'][0]).bytes[4..5].collect { it as int } == [ 3, 1 ] },
 
                 // read group IDs with the sample ID: renamed in the header and in each read
                 { [ 'S001_rgid_with_id.bam', 'S001_rgid_with_id.cram' ].each { name ->

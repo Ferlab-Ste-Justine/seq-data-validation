@@ -21,12 +21,15 @@
                     "vcf_parse_header.py": "vcf_parse_header.py 1.1.0"
                 },
                 "PICARD_VALIDATESAMFILE": {
-                    "picard": "3.4.0"
+                    "picard": "3.5.0"
                 },
                 "SAMTOOLS_INDEX": {
                     "samtools": "1.22.1"
                 },
                 "SAMTOOLS_QUICKCHECK": {
+                    "samtools": "1.22.1"
+                },
+                "SAMTOOLS_REHEADER": {
                     "samtools": "1.22.1"
                 },
                 "SAMTOOLS_RENAMERG": {
@@ -43,7 +46,7 @@
                 }
             }
         ],
-        "timestamp": "2026-12-04T19:00:19.890570681",
+        "timestamp": "2026-12-08T17:10:06.963543242",
         "meta": {
             "nf-test": "0.9.5",
             "nextflow": "24.10.5"

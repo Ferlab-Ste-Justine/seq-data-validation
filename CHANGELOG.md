@@ -23,6 +23,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - [#37](https://github.com/Ferlab-Ste-Justine/seq-data-validation/pull/37) BIOINFO-262 Require Nextflow `>=24.10.5, <26.0.0`, like the fleet's other pipelines (was `>=24.10.2`).
 - [#37](https://github.com/Ferlab-Ste-Justine/seq-data-validation/pull/37) BIOINFO-262 Lint with nf-core tools 4.1.0 (`nf_core_version` in `.nf-core.yml`, was 3.3.2), like the fleet's other pipelines. The template files are not synced to 4.1.0.
 - [#37](https://github.com/Ferlab-Ste-Justine/seq-data-validation/pull/37) BIOINFO-262 Remove the unused `BCFTOOLS_HEAD` and `SAMTOOLS_SAMPLES` modules, and `.github/.dockstore.yml`. Update the nf-test plugins to nft-utils 1.0.0 and nft-bam 0.7.0.
+- BIOINFO-264 With `--replace_sample_id`, a CRAM whose read group IDs hold the old sample ID now only gets a new header (`SAMTOOLS_REHEADER`), instead of having every read rewritten (`SAMTOOLS_RENAMERG`, now for BAM files only). CRAM stores the read group of each read as an index into the header's `@RG` lines, so the reads follow the renamed read groups. This is much faster, and the CRAM no longer needs 3x its size in storage. Output CRAMs keep the CRAM version of the input (a CRAM 3.1 was converted to 3.0).
+- BIOINFO-264 Update Picard to 3.5.0 (htsjdk 5.0.0) in `PICARD_VALIDATESAMFILE`.
 
 ### `Fixed`
 
@@ -37,6 +39,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - [#37](https://github.com/Ferlab-Ste-Justine/seq-data-validation/pull/37) BIOINFO-262 Fix `-stub` runs: add a stub to `RENAME_FASTQ`, and fix the stubs of `SAMTOOLS_QUICKCHECK`, `WRITE_MANIFEST`, `COMBINE_MANIFESTS` and `PARSER_PARSEVCF`.
 - [#37](https://github.com/Ferlab-Ste-Justine/seq-data-validation/pull/37) BIOINFO-262 The software versions report (`pipeline_info/seq-data-validation_software_mqc_versions.yml` and MultiQC) lists the nf-core modules again: `SAMTOOLS_INDEX`, `BCFTOOLS_REHEADER` and `FQ_LINT` were missing.
 - [#37](https://github.com/Ferlab-Ste-Justine/seq-data-validation/pull/37) BIOINFO-262 `SAMTOOLS_RENAMERG` could fail now and then on CRAM files (`Reference file given, but ref ... not present`): its two `samtools view` commands each built the reference index at the same time when no `.fai` was next to the FASTA. The index is now built once before them.
+- BIOINFO-264 `PICARD_VALIDATESAMFILE` failed on CRAM 3.1 files (`CRAM version 3.1 is not supported`), which DRAGEN writes when run with `--cram-version 3.1`. Picard 3.5.0 reads them.
 
 ## v1.1.1 - [13/03/26]
 

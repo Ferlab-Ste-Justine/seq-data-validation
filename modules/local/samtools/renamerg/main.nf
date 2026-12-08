@@ -8,11 +8,10 @@ process SAMTOOLS_RENAMERG {
         'biocontainers/samtools:1.22.1--h96c455f_0' }"
 
     input:
-    tuple val(meta), path(input, stageAs: 'input/*'), path(header), path(rg_map) // channel: [ val(meta), path(bam/cram), path(new header), path(rg_map: old RGID <tab> new RGID) ]
-    path(reference)
+    tuple val(meta), path(input, stageAs: 'input/*'), path(header), path(rg_map) // channel: [ val(meta), path(bam), path(new header), path(rg_map: old RGID <tab> new RGID) ]
 
     output:
-    tuple val(meta), path("*.{bam,cram}"), emit: bam
+    tuple val(meta), path("*.bam"), emit: bam
     path "versions.yml"           , topic: versions
 
     when:
@@ -21,26 +20,15 @@ process SAMTOOLS_RENAMERG {
     script:
     def args = task.ext.args ?: ''
     def prefix = task.ext.prefix ?: "${meta.id}"
-    def file_type = input.getExtension()
-    def out_fmt = (args.contains('-O') || args.contains('--output-fmt')) ? '' : "-O ${file_type}"
-    def ref_arg = reference ? "--reference ${reference}" : ''
-    if ("$input" == "${prefix}.${file_type}") error "Input and output names are the same, set prefix in module configuration to disambiguate!"
-    // When writing CRAM, htslib adds UR:<reference path in the work dir> to each
-    // @SQ line: put back the new header as is, so outputs are reproducible and
-    // don't expose internal paths (cheap for CRAM: only the header is rewritten).
-    def out_file = file_type == 'cram' ? "${prefix}.renamerg.tmp" : "${prefix}.${file_type}"
-    def restore_header = file_type == 'cram' ? "samtools reheader --no-PG ${header} ${out_file} > ${prefix}.${file_type} && rm ${out_file}" : ''
-    // Both samtools commands of the pipe read the reference at the same time to
-    // decode and encode CRAM. Without a .fai next to it, each builds one, and one
-    // can read the other's partly written index and fail ("ref ... not present").
-    // Build it once first.
-    def index_reference = reference && file_type == 'cram' ? "[ -e ${reference}.fai ] || samtools faidx ${reference}" : ''
+    // BAM only. CRAM stores the read group of each read as an index into the
+    // header's @RG lines, so SAMTOOLS_REHEADER renames its reads too.
+    if (input.getExtension() != 'bam') error "SAMTOOLS_RENAMERG takes BAM files only, got a .${input.getExtension()} file: use SAMTOOLS_REHEADER for CRAM files."
+    if ("$input" == "${prefix}.bam") error "Input and output names are the same, set prefix in module configuration to disambiguate!"
     // One pass over the reads: replace the header with the new one, and rename
     // the RG:Z tag of each read whose read group ID is listed in rg_map
     // (samtools addreplacerg can only assign a single read group).
     """
-    ${index_reference}
-    samtools view --no-PG -@ ${task.cpus} $ref_arg $input \\
+    samtools view --no-PG -@ ${task.cpus} $input \\
         | awk -v map=${rg_map} '
             BEGIN {
                 FS = OFS = "\\t"
@@ -57,8 +45,7 @@ process SAMTOOLS_RENAMERG {
                 print
             }' \\
         | cat ${header} - \\
-        | samtools view --no-PG -@ ${task.cpus} $ref_arg $out_fmt $args -o ${out_file} -
-    ${restore_header}
+        | samtools view --no-PG -@ ${task.cpus} -O bam $args -o ${prefix}.bam -
 
     cat <<-END_VERSIONS > versions.yml
     "${task.process}":
@@ -68,10 +55,10 @@ process SAMTOOLS_RENAMERG {
 
     stub:
     def prefix = task.ext.prefix ?: "${meta.id}"
-    def file_type = input.getExtension()
-    if ("$input" == "${prefix}.${file_type}") error "Input and output names are the same, set prefix in module configuration to disambiguate!"
+    if (input.getExtension() != 'bam') error "SAMTOOLS_RENAMERG takes BAM files only, got a .${input.getExtension()} file: use SAMTOOLS_REHEADER for CRAM files."
+    if ("$input" == "${prefix}.bam") error "Input and output names are the same, set prefix in module configuration to disambiguate!"
     """
-    touch ${prefix}.${file_type}
+    touch ${prefix}.bam
 
     cat <<-END_VERSIONS > versions.yml
     "${task.process}":
