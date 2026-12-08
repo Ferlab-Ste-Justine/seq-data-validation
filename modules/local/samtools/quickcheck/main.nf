@@ -44,7 +44,7 @@ process SAMTOOLS_QUICKCHECK {
     def prefix = task.ext.prefix ?: "${meta.id}"
     def file_type = input.getExtension()
     """
-    touch ${prefix}.samtools_quickcheck.status.yml
+    touch ${prefix}.quickcheck.txt
 
     cat <<-END_VERSIONS > versions.yml
     "${task.process}":

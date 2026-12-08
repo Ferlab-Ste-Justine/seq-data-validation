@@ -1,7 +1,6 @@
 //
 // Workflow that checks if internal sampleID in BAM/CRAM matches with sample_registration id and renames sampleid if not
 //
-include { SAMTOOLS_SAMPLES as SAMTOOLS_SAMPLES_RGID } from '../../../modules/local/samtools/samples/main'
 include { SAMTOOLS_INDEX     } from '../../../modules/nf-core/samtools/index/main'
 include { SAMTOOLS_REHEADER } from '../../../modules/local/samtools/reheader/main'
 include { PARSER_PARSEBAM  as PARSE_BAM_HEADER } from '../../../modules/local/header_parser/parsebam/main'

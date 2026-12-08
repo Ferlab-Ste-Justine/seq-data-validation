@@ -1,0 +1,91 @@
+// Tests for RENAME_FASTQ: the old sample ID is replaced in the FASTQ file names,
+// or the new ID is added as a prefix when the old ID is not in the name.
+nextflow_process {
+
+    name "Test Process RENAME_FASTQ"
+    script "../main.nf"
+    process "RENAME_FASTQ"
+
+    tag "modules"
+    tag "modules_local"
+    tag "rename_fastq"
+
+    test("old ID in the file names - replaced by the new ID") {
+
+        when {
+            params {
+                outdir = "$outputDir"
+            }
+            process {
+                """
+                input[0] = [
+                    [ id:'S002', sample:'0200.10', old_id:'NA21118' ],
+                    [ file("${moduleTestDir}/fastq/NA21118_S1_L001_R1_001.fastq.gz", checkIfExists: true),
+                        file("${moduleTestDir}/fastq/NA21118_S1_L001_R2_001.fastq.gz", checkIfExists: true) ]
+                ]
+                """
+            }
+        }
+
+        then {
+            assertAll(
+                { assert process.success },
+                { assert process.out.fastq[0][1].collect { new File(it).name } == [ '0200.10_S1_L001_R1_001.fastq.gz', '0200.10_S1_L001_R2_001.fastq.gz' ] },
+                // renamed, not modified
+                { assert process.out.fastq[0][1].collect { path(it).linesGzip } == [ [ '@r1', 'ACGT', '+', 'IIII' ] ] * 2 }
+            )
+        }
+    }
+
+    test("old ID not in the file names - new ID added as a prefix") {
+
+        when {
+            params {
+                outdir = "$outputDir"
+            }
+            process {
+                """
+                input[0] = [
+                    [ id:'S002', sample:'S002', old_id:'NA21118' ],
+                    [ file("${baseDir}/data-test/fastq/NA21118/SRR764716_1.filt.sub50.fastq.gz", checkIfExists: true),
+                        file("${baseDir}/data-test/fastq/NA21118/SRR764716_2.filt.sub50.fastq.gz", checkIfExists: true) ]
+                ]
+                """
+            }
+        }
+
+        then {
+            assertAll(
+                { assert process.success },
+                { assert process.out.fastq[0][1].collect { new File(it).name } == [ 'S002.SRR764716_1.filt.sub50.fastq.gz', 'S002.SRR764716_2.filt.sub50.fastq.gz' ] }
+            )
+        }
+    }
+
+    test("stub - same file names as a real run") {
+
+        options "-stub"
+
+        when {
+            params {
+                outdir = "$outputDir"
+            }
+            process {
+                """
+                input[0] = [
+                    [ id:'S002', sample:'0200.10', old_id:'NA21118' ],
+                    [ file("${moduleTestDir}/fastq/NA21118_S1_L001_R1_001.fastq.gz", checkIfExists: true),
+                        file("${moduleTestDir}/fastq/NA21118_S1_L001_R2_001.fastq.gz", checkIfExists: true) ]
+                ]
+                """
+            }
+        }
+
+        then {
+            assertAll(
+                { assert process.success },
+                { assert process.out.fastq[0][1].collect { new File(it).name } == [ '0200.10_S1_L001_R1_001.fastq.gz', '0200.10_S1_L001_R2_001.fastq.gz' ] }
+            )
+        }
+    }
+}

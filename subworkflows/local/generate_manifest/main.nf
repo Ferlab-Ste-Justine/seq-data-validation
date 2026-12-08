@@ -14,7 +14,9 @@ workflow GENERATE_MANIFEST {
         }
         .set { ch_files_split}
 
+    // Samples with only "other" files have no FASTQ/BAM/VCF to list here
     ch_files_split.files
+        .filter { _meta, types, _files1, _files2 -> types }
         .transpose()
         .map { meta, type, file1, file2 ->
             def suffix = file2 ? (file2.name.toString() - '.gz').tokenize('.').last() : null
@@ -30,7 +32,7 @@ workflow GENERATE_MANIFEST {
     ch_input_cat = WRITE_MANIFEST.out.manifest
         .join( ch_files_split.others , remainder: true )
         .map { meta, manifest_omics, manifest_others ->
-            [ meta, manifest_omics, manifest_others?: [] ]
+            [ meta, manifest_omics ?: [], manifest_others ?: [] ]
         }
 
     COMBINE_MANIFESTS(ch_input_cat)

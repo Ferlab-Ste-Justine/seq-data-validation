@@ -1,0 +1,4 @@
+##fileformat=VCFv4.2
+##cmdline=/opt/edico/bin/dragen --output-file-prefix NA21119
+##contig=<ID=chr22,length=50818468>
+#CHROM	POS	ID	REF	ALT	QUAL	FILTER	INFO

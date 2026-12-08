@@ -1,9 +1,12 @@
 repository_type: pipeline
 
-nf_core_version: 3.3.2
+# nf-core tools version that CI lint installs (.github/workflows/linting.yml), like the fleet's
+# other pipelines. The template files are not synced to this version.
+nf_core_version: 4.1.0
 
 lint:
   files_unchanged:
+    - .github/workflows/linting.yml # Same file as the fleet's other pipelines (actions pinned by SHA), not the nf-core template's.
     - .prettierignore
     - LICENSE
     - .prettierignore
@@ -34,6 +37,11 @@ lint:
   multiqc_config:
     - report_comment
   files_exist:
+    - .github/workflows/awstest.yml # Not used by this pipeline's CI, like the fleet's other pipelines.
+    - .github/workflows/awsfulltest.yml
+    - .github/.dockstore.yml # Removed, like in the fleet's other pipelines: not published on Dockstore.
+    - .github/workflows/pr-comment.yml # Not used by this pipeline's CI, like the fleet's other pipelines.
+    - docs/CONTRIBUTING.md # Kept at .github/CONTRIBUTING.md instead, like the fleet's other pipelines.
     - assets/email_template.html
     - assets/sendmail_template.txt
     - assets/email_template.txt

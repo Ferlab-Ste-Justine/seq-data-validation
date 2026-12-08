@@ -38,9 +38,15 @@ process WRITE_MANIFEST {
 
     stub:
     prefix = task.ext.prefix ?: "${meta.id}"
+    def file_list = files.join(' ')
+    def types_list = types.join(' ')
     """
-    echo submitter_sample_id\tsubmitter_file_name\tfile_size\tfile_md5sum\tfile_type\n" > ${prefix}_manifest.tsv
-    echo "S001\tS001.sample1.fastq\t0\td41d8cd98f00b204e9800998ecf8427e\tFASTQ\n" >> ${prefix}_manifest.tsv
+    printf "submitter_sample_id\\tsubmitter_file_name\\tfile_size\\tfile_md5sum\\tfile_type\\n" > ${prefix}_manifest.tsv
+    files=(${file_list})
+    types=(${types_list})
+    for i in "\${!files[@]}"; do
+        printf "${prefix}\\t\${files[\$i]}\\t0\\td41d8cd98f00b204e9800998ecf8427e\\t\${types[\$i]}\\n" >> ${prefix}_manifest.tsv
+    done
 
     cat <<-END_VERSIONS > versions.yml
     "${task.process}":

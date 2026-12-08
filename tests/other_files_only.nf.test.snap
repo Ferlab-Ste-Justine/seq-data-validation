@@ -1,0 +1,31 @@
+{
+    "-profile test - S002 has only TSV and JSON files": {
+        "content": [
+            {
+                "BCFTOOLS_REHEADER": {
+                    "bcftools": 1.22
+                },
+                "GATK4_VALIDATEVARIANTS": {
+                    "gatk4": "4.5.0.0"
+                },
+                "PARSE_DRAGEN": {
+                    "parse_dragen_files.py": "parse_dragen_files.py 1.0.0"
+                },
+                "PARSE_VCF_HEADER": {
+                    "vcf_parse_header.py": "vcf_parse_header.py 1.1.0"
+                },
+                "WRITE_MANIFEST": {
+                    "write_manifest.py": "write_manifest.py 1.0.0"
+                },
+                "Workflow": {
+                    "Ferlab-Ste-Justine/seq-data-validation": "v1.1.1"
+                }
+            }
+        ],
+        "timestamp": "2026-12-04T19:01:54.413212125",
+        "meta": {
+            "nf-test": "0.9.5",
+            "nextflow": "24.10.5"
+        }
+    }
+}

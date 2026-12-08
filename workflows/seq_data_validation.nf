@@ -206,6 +206,9 @@ workflow SEQ_DATA_VALIDATION {
             [ key.getGroupTarget(), types_list, files1, files2 ]
         }
         .join( ch_others_manifest, remainder: true )
+        // A sample with only "other" files (CSV, JSON, ...) has no FASTQ/BAM/VCF
+        // entry, so the join emits [ meta, null, others_manifest ]
+        .map { row -> row.size() == 3 ? [ row[0], [], [], [], row[2] ] : row }
 
     GENERATE_MANIFEST ( ch_manifest_input )
 
@@ -220,7 +223,11 @@ workflow SEQ_DATA_VALIDATION {
     //
     // Collate and save software versions
     //
-    softwareVersionsToYAML(topic_versions)
+    // Local modules send their versions.yml to the 'versions' topic; nf-core
+    // modules (SAMTOOLS_INDEX, BCFTOOLS_REHEADER, FQ_LINT) emit theirs, gathered
+    // in ch_versions. MULTIQC's version cannot be listed: the report is one of
+    // its inputs.
+    softwareVersionsToYAML(ch_versions.mix(topic_versions))
         .collectFile(
             storeDir: "${params.outdir}/pipeline_info",
             name:  'seq-data-validation_software_'  + 'mqc_'  + 'versions.yml',

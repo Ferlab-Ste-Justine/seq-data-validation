@@ -4,7 +4,7 @@ Known issues and notes to follow up on.
 
 ## 2026-11-25 – Manifest generation may crash for samples with only "other" files
 
-**Status:** Suspected, not confirmed on a real run. Not fixed (found while working on BIOINFO-252).
+**Status:** Fixed in BIOINFO-262. Confirmed first: `tests/other_files_only.nf.test` (sample S002 with only a TSV and a JSON) failed on the old code with the error below, and passes with the fix. The fix: the join result is padded to `[meta, [], [], [], others_manifest]`, `GENERATE_MANIFEST` skips `WRITE_MANIFEST` for such samples, and `COMBINE_MANIFESTS` accepts a missing FASTQ/BAM/VCF manifest (it keeps the header of the "other files" manifest). Found while working on BIOINFO-252.
 
 **Where:** `workflows/seq_data_validation.nf`, MANIFEST section (`ch_manifest_input` → `GENERATE_MANIFEST`).
 
@@ -23,23 +23,23 @@ Invalid method invocation `doCall` with arguments: [[id:456, ...], null, .../fil
 
 ## 2026-11-26 – Local module/subworkflow nf-tests are out of date
 
-**Status:** Pre-existing, not fixed (found while working on BIOINFO-252). To address in a separate ticket.
+**Status:** Fixed in BIOINFO-262. Every local module and subworkflow test now passes, on data of the right type (`data-test/`, or small files in `tests/fixtures/` and in each module's `tests/`). CI runs all tests again, without a tag filter, like the fleet's other pipelines, and `scripts/run-test-suite.sh` step 5 runs the whole suite. Module tests set `outdir = "$outputDir"`: with the test profile's `outdir = "results"`, they used to publish into the repo's `results/`, which `tests/default.nf.test` then picked up. Found while working on BIOINFO-252.
 
-**Context:** `scripts/run-test-suite.sh` step 5 runs `nf-test test --profile +docker`, i.e. **every** `.nf.test` in the repo. CI (`.github/workflows/nf-test.yml` → `.github/actions/nf-test/action.yml`) runs `nf-test test --tag pipeline,ci --changed-since HEAD^`, so it only runs tests tagged `pipeline` (`tests/*.nf.test`) or `ci` that relate to the files a PR touches. Since BIOINFO-255, `modules/local/header_parser/parsebam/tests/main.nf.test` is up to date and tagged `ci`; tag other local module tests `ci` once they are fixed. The other tests under `modules/local/**/tests/` and `subworkflows/local/**/tests/` never run in CI, and most haven't been updated since Nov–Dec 2025 while their modules kept changing. Locally, step 5 therefore fails on tests unrelated to the current branch. `tests/default.nf.test` (the full-pipeline test) is the one nf-test selects with `--changed-since main` for a typical branch.
+**Context (before the fix):** `scripts/run-test-suite.sh` step 5 runs `nf-test test --profile +docker`, i.e. **every** `.nf.test` in the repo. CI (`.github/workflows/nf-test.yml` → `.github/actions/nf-test/action.yml`) runs `nf-test test --tag pipeline,ci --changed-since HEAD^`, so it only runs tests tagged `pipeline` (`tests/*.nf.test`) or `ci` that relate to the files a PR touches. Since BIOINFO-255, `modules/local/header_parser/parsebam/tests/main.nf.test` is up to date and tagged `ci`; tag other local module tests `ci` once they are fixed. The other tests under `modules/local/**/tests/` and `subworkflows/local/**/tests/` never run in CI, and most haven't been updated since Nov–Dec 2025 while their modules kept changing. Locally, step 5 therefore fails on tests unrelated to the current branch. `tests/default.nf.test` (the full-pipeline test) is the one nf-test selects with `--changed-since main` for a typical branch.
 
 **Failing tests and causes:**
 
-| Test                                       | Cause                                                                                                                                                                                                                                                                                             |
-| ------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `modules/local/bcftools/head`              | Passes a `.bam` (`test.paired_end.sorted.bam`) to `bcftools head`, which needs a VCF/BCF.                                                                                                                                                                                                         |
-| `modules/local/header_parser/parsevcf`     | Same: passes a `.bam` to `vcf_parse_header.py`.                                                                                                                                                                                                                                                   |
-| ~~`modules/local/header_parser/parsebam`~~ | Fixed in BIOINFO-255: rewritten with header-only SAM inputs, tagged `ci`.                                                                                                                                                                                                                         |
-| `modules/local/picard/validatesamfile`     | Still the nf-core template (`// TODO nf-core` comments). Gives 1 input; the process takes 4 (`[meta, bam, bai]`, `[meta2, fasta]`, `[meta3, fai]`, `[meta4, dict]`).                                                                                                                              |
-| `modules/local/samtools/samples`           | Same as above: template test giving 1 input; the process takes 4.                                                                                                                                                                                                                                 |
-| `modules/local/samtools/reheader`          | Input tuple is `[meta, bam]`; the process expects `[meta, input, header]`, so it fails with `Path value cannot be null`. Both the real test and the stub test fail.                                                                                                                               |
-| `modules/local/seqfu/check`                | `tests/nextflow.config` sets `ext.args = params.module_args` inside a `withName:` block, which current Nextflow rejects (`Unknown config attribute process.withName:SEQFU_CHECK.params.module_args`). The `test_seqfu_fail - Safe exit` test also fails with a `NullPointerException` on `get()`. |
-| `subworkflows/local/bam_id_repair`         | Gives no inputs; the subworkflow now takes 2 input channels.                                                                                                                                                                                                                                      |
-| `subworkflows/local/vcf_id_repair`         | Input setup no longer matches the subworkflow (`Missing process or function map(...)`).                                                                                                                                                                                                           |
+| Test                                       | Cause                                                                                                                                                                                                                                                                                                                                                              |
+| ------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| ~~`modules/local/bcftools/head`~~          | Module deleted in BIOINFO-262: not used by the pipeline. Passes a `.bam` (`test.paired_end.sorted.bam`) to `bcftools head`, which needs a VCF/BCF.                                                                                                                                                                                                                 |
+| ~~`modules/local/header_parser/parsevcf`~~ | Fixed in BIOINFO-262 (header-only VCF fixtures). Same: passes a `.bam` to `vcf_parse_header.py`.                                                                                                                                                                                                                                                                   |
+| ~~`modules/local/header_parser/parsebam`~~ | Fixed in BIOINFO-255: rewritten with header-only SAM inputs, tagged `ci`.                                                                                                                                                                                                                                                                                          |
+| ~~`modules/local/picard/validatesamfile`~~ | Fixed in BIOINFO-262. Still the nf-core template (`// TODO nf-core` comments). Gives 1 input; the process takes 4 (`[meta, bam, bai]`, `[meta2, fasta]`, `[meta3, fai]`, `[meta4, dict]`).                                                                                                                                                                         |
+| ~~`modules/local/samtools/samples`~~       | Module deleted in BIOINFO-262: included in `bam_id_repair` but never called. Same as above: template test giving 1 input; the process takes 4.                                                                                                                                                                                                                     |
+| ~~`modules/local/samtools/reheader`~~      | Fixed in BIOINFO-262. Input tuple is `[meta, bam]`; the process expects `[meta, input, header]`, so it fails with `Path value cannot be null`. Both the real test and the stub test fail.                                                                                                                                                                          |
+| ~~`modules/local/seqfu/check`~~            | Fixed in BIOINFO-262 (uses the pipeline's `--safe-exit --deep`). `tests/nextflow.config` sets `ext.args = params.module_args` inside a `withName:` block, which current Nextflow rejects (`Unknown config attribute process.withName:SEQFU_CHECK.params.module_args`). The `test_seqfu_fail - Safe exit` test also fails with a `NullPointerException` on `get()`. |
+| ~~`subworkflows/local/bam_id_repair`~~     | Fixed in BIOINFO-262. Gives no inputs; the subworkflow now takes 2 input channels.                                                                                                                                                                                                                                                                                 |
+| ~~`subworkflows/local/vcf_id_repair`~~     | Fixed in BIOINFO-262. Input setup no longer matches the subworkflow (`Missing process or function map(...)`).                                                                                                                                                                                                                                                      |
 
 **To fix:**
 
@@ -50,7 +50,7 @@ Invalid method invocation `doCall` with arguments: [[id:456, ...], null, .../fil
 
 ## 2026-11-26 – `-stub` runs crash on FASTQ inputs: `RENAME_FASTQ` has no stub
 
-**Status:** Confirmed, not fixed (found while working on BIOINFO-252). To address in a separate ticket.
+**Status:** Fixed in BIOINFO-262: `RENAME_FASTQ` has a stub (the same commands as the script, which only rename the staged links). The crash comes from Nextflow 24.10.2: 24.10.5 runs the script of a process that has no stub, so the old module also passes there. The new `nextflowVersion` floor (24.10.5) rules out 24.10.2 anyway. The first full `-stub` run then found 4 more broken stubs, fixed too: `SAMTOOLS_QUICKCHECK` (wrong output name), `WRITE_MANIFEST` and `COMBINE_MANIFESTS` (unbalanced quotes), `PARSER_PARSEVCF` (undefined `$args`). `tests/stub.nf.test` now runs the whole pipeline with `-stub`, with and without `--replace_sample_id`. Found while working on BIOINFO-252.
 
 **Where:** `modules/local/rename_fastq/main.nf`, the only local module without a `stub:` block.
 
@@ -68,7 +68,7 @@ Nextflow cannot resolve a stub for the process (`TaskRun.resolveStub`). Reproduc
 
 ## 2026-11-27 – Old sample ID left in DRAGEN `##cmdline` VCF header lines
 
-**Status:** Confirmed, not fixed (found while working on BIOINFO-255). To address in a separate ticket.
+**Status:** Fixed in BIOINFO-262 (`vcf_parse_header.py` 1.1.0). Command-line lines are matched case-insensitively (`command` or `cmdline`), and the old ID is replaced only as a whole token, like in `bam_parse_header.py`. The path regex was also fixed: it used to drop what came before a path in the same word, so `##cmdline=/opt/edico/bin/dragen` would have lost its `##cmdline=` prefix, and in the DRAGEN 4.2.7 `##DRAGENCommandLine=<ID=HashTableBuild,...>` line, `--ht-reference=/path/hg38.fa` became `hg38.fa` and `",CommandLineOptions="` was lost. Paths of a single level (`/ephemeral`) are now cut too. Found while working on BIOINFO-255.
 
 **Where:** `modules/local/header_parser/parsevcf/resources/usr/bin/vcf_parse_header.py`, `process_header()`.
 
@@ -95,3 +95,27 @@ Only old IDs that equal a lane, run or other dot-separated number are affected, 
 **Possible fix:** stop replacing the old ID in `@RG` fields that by the SAM spec never hold a sample name: `PU`, `PL`, `PM`, `CN`, `DT`, `PI`, `FO`, `KS`, `BC`; keep replacing it in `ID`, `SM`, `LB`, `DS` and `@PG` lines. Trade-off: a lab that puts the sample name in `PU` would then keep the old ID there.
 
 **Tests:** the `numeric old ID '1'` case in `modules/local/header_parser/parsebam/tests/main.nf.test` uses `PU:FC001.2`, which avoids this case on purpose. If fixed, add a `PU` with a `.1` lane to `tests/headers/numeric_id.sam` and assert it is unchanged.
+
+## 2026-12-03 – Software versions report misses the nf-core modules
+
+**Status:** Fixed in BIOINFO-262 (found while working on it), except for `MULTIQC`.
+
+**Where:** `workflows/seq_data_validation.nf`, `softwareVersionsToYAML(topic_versions)`.
+
+**What:** `pipeline_info/seq-data-validation_software_mqc_versions.yml` (and the MultiQC report) only lists modules that send their `versions.yml` to the `versions` topic, i.e. the local modules. The nf-core modules (`SAMTOOLS_INDEX`, `BCFTOOLS_REHEADER`, `FQ_LINT`, `MULTIQC`) emit `versions` instead; their channels are mixed into `ch_versions`, which is never used. The tool versions of those 4 modules are therefore missing from every run.
+
+**Fix:** `softwareVersionsToYAML(ch_versions.mix(topic_versions))`. The versions snapshots of the pipeline tests now list `SAMTOOLS_INDEX`, `BCFTOOLS_REHEADER` and `FQ_LINT`. `MULTIQC` stays missing: the versions report is one of its inputs, so its own version cannot be in it (the nf-core 4.1.0 template leaves it out for the same reason).
+
+## 2026-12-03 – CRAM files may not need `SAMTOOLS_RENAMERG`
+
+**Status:** Idea, not changed (found while working on BIOINFO-262).
+
+**What:** CRAM stores the read group of each read as an index into the header's `@RG` lines, not as text. Replacing the header of a CRAM with `samtools reheader` therefore renames the `RG:Z` tag of every read too, as long as the `@RG` lines keep their order (`bam_parse_header.py` keeps them in place). `modules/local/samtools/reheader/tests/main.nf.test` (CRAM test) shows it. `BAM_ID_REPAIR` sends CRAMs whose read group IDs hold the old ID to `SAMTOOLS_RENAMERG`, which decodes and re-encodes every read and needs 3x the CRAM size in storage (see `docs/system_requirements.md`).
+
+**Possible change:** send every CRAM to `SAMTOOLS_REHEADER`, and keep `SAMTOOLS_RENAMERG` for BAM only. Check first on real DRAGEN CRAMs with several read groups that `samtools view` shows the renamed `RG:Z` tags, and that the CRAM reader used downstream (htsjdk, htslib) does the same.
+
+## 2026-12-03 – Local code without tests
+
+**Status:** Open (after BIOINFO-262).
+
+Every local module now has a module test, except `GATK4_VALIDATEVARIANTS`, `PARSE_DRAGEN`, `WRITE_MANIFEST` and `COMBINE_MANIFESTS`, and every local subworkflow except `bam_file_integrity`, `vcf_file_integrity`, `fastq_file_integrity`, `generate_manifest` and `generate_report`. All of them run in the pipeline tests (`tests/*.nf.test`), which check their published outputs, but not their edge cases. In `-stub` runs, `PARSE_BAM_HEADER` writes no `rg_map`, so `tests/stub.nf.test` sends every BAM/CRAM to `SAMTOOLS_REHEADER`; `SAMTOOLS_RENAMERG` is covered by the real-data tests only.

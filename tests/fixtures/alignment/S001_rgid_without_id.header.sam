@@ -1,0 +1,5 @@
+@HD	VN:1.6	SO:coordinate
+@SQ	SN:chrT	LN:200
+@RG	ID:FC1.1	LB:lib1	PL:ILLUMINA	PU:FC1.1	SM:S001
+@RG	ID:FC1.2	LB:lib1	PL:ILLUMINA	PU:FC1.2	SM:S001
+@PG	ID:bwa	PN:bwa	VN:0.7.17	CL:bwa mem /ref/tiny.fa /data/S001_R1.fastq.gz

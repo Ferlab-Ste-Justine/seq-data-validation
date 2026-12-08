@@ -1,0 +1,59 @@
+// Runs the whole pipeline with -stub: each process runs its stub: block (empty or
+// minimal output files) instead of the real tool. Checks the routing, i.e. which
+// processes run and how many times, in seconds; never file contents.
+nextflow_pipeline {
+
+    name "Test pipeline - stub"
+    script "../main.nf"
+    tag "pipeline"
+
+    test("-profile test -stub - replace sample IDs") {
+
+        options "-stub"
+
+        when {
+            params {
+                outdir = "$outputDir"
+            }
+        }
+
+        then {
+            // number of tasks per process, e.g. [ 'VCF_ID_REPAIR:PARSE_VCF_HEADER': 7, ... ]
+            def tasksPerProcess = { tasks -> tasks.collect { it.name.replaceAll(/ \(.*\)$/, '') - 'FERLAB_VALIDATION:SEQ_DATA_VALIDATION:' }.countBy { it }.sort() }
+            assertAll(
+                { assert workflow.success },
+                { assert snapshot(
+                    tasksPerProcess(workflow.trace.succeeded()),
+                    // pipeline versions.yml file for multiqc from which Nextflow version is removed because we test pipelines on multiple Nextflow versions
+                    removeNextflowVersion("$outputDir/pipeline_info/seq-data-validation_software_mqc_versions.yml")
+                ).match() },
+                // one manifest row per output file of both samples
+                { assert new File("$outputDir/manifest/manifest.tsv").readLines().drop(1).collect { it.split('\t')[0] }.unique().sort() == [ 'S001', 'S002' ] }
+            )
+        }
+    }
+
+    test("-profile test -stub - validation only") {
+
+        options "-stub"
+
+        when {
+            params {
+                replace_sample_id = false
+                outdir = "$outputDir"
+            }
+        }
+
+        then {
+            // number of tasks per process, e.g. [ 'VCF_ID_REPAIR:PARSE_VCF_HEADER': 7, ... ]
+            def tasksPerProcess = { tasks -> tasks.collect { it.name.replaceAll(/ \(.*\)$/, '') - 'FERLAB_VALIDATION:SEQ_DATA_VALIDATION:' }.countBy { it }.sort() }
+            assertAll(
+                { assert workflow.success },
+                { assert snapshot(
+                    tasksPerProcess(workflow.trace.succeeded()),
+                    removeNextflowVersion("$outputDir/pipeline_info/seq-data-validation_software_mqc_versions.yml")
+                ).match() }
+            )
+        }
+    }
+}
