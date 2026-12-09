@@ -117,7 +117,7 @@ workflow SEQ_DATA_VALIDATION {
         Handle BAM/CRAM files
         ------
         */
-        BAM_ID_REPAIR ( ch_samplesheet_parsed.aln, ch_fasta )
+        BAM_ID_REPAIR ( ch_samplesheet_parsed.aln )
         ch_versions = ch_versions.mix(BAM_ID_REPAIR.out.versions)
         ch_manifest_files = ch_manifest_files.mix(BAM_ID_REPAIR.out.bam_bai)
         ch_logs = ch_logs.mix(BAM_ID_REPAIR.out.logs)

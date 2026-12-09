@@ -108,11 +108,19 @@ Only old IDs that equal a lane, run or other dot-separated number are affected, 
 
 ## 2026-12-03 – CRAM files may not need `SAMTOOLS_RENAMERG`
 
-**Status:** Idea, not changed (found while working on BIOINFO-262).
+**Status:** Fixed in BIOINFO-264 (found while working on BIOINFO-262).
 
-**What:** CRAM stores the read group of each read as an index into the header's `@RG` lines, not as text. Replacing the header of a CRAM with `samtools reheader` therefore renames the `RG:Z` tag of every read too, as long as the `@RG` lines keep their order (`bam_parse_header.py` keeps them in place). `modules/local/samtools/reheader/tests/main.nf.test` (CRAM test) shows it. `BAM_ID_REPAIR` sends CRAMs whose read group IDs hold the old ID to `SAMTOOLS_RENAMERG`, which decodes and re-encodes every read and needs 3x the CRAM size in storage (see `docs/system_requirements.md`).
+**What:** CRAM stores the read group of each read as an index into the header's `@RG` lines, not as text. Replacing the header of a CRAM with `samtools reheader` therefore renames the `RG:Z` tag of every read too, as long as the `@RG` lines keep their order (`bam_parse_header.py` keeps them in place). `modules/local/samtools/reheader/tests/main.nf.test` (CRAM test) shows it. `BAM_ID_REPAIR` sent CRAMs whose read group IDs hold the old ID to `SAMTOOLS_RENAMERG`, which decodes and re-encodes every read and needs 3x the CRAM size in storage.
 
-**Possible change:** send every CRAM to `SAMTOOLS_REHEADER`, and keep `SAMTOOLS_RENAMERG` for BAM only. Check first on real DRAGEN CRAMs with several read groups that `samtools view` shows the renamed `RG:Z` tags, and that the CRAM reader used downstream (htsjdk, htslib) does the same.
+**Checked** on a real DRAGEN 4.4.7 CRAM 3.1 (NA12878, 12 read groups whose IDs hold the sample ID), on 10 of its containers (20,000 reads on chr22) copied byte for byte so DRAGEN's encoding is kept:
+
+- DRAGEN stores the read groups as the `RG` data series (an index), not as an `RG:Z` tag.
+- After `bam_parse_header.py` and `samtools reheader --no-PG`, `samtools view` (htslib 1.22.1) shows every read identical apart from `RG:Z` renamed. `samtools index`, region queries and `samtools view -r <new ID>` work; `-r <old ID>` finds no reads. The data containers are copied byte for byte (`samtools reheader` only adds a second, empty EOF container).
+- Picard `ViewSam` 3.5.0 (htsjdk 5.0.0) shows the same reads as htslib (fields 1 to 11 and `RG`).
+
+**CRAM 3.1 and Picard:** Picard 3.4.0 (htsjdk 4.2.0) cannot read CRAM 3.1 (`CRAM version 3.1 is not supported`, exit code 255, which fails `PICARD_VALIDATESAMFILE`). DRAGEN writes CRAM 3.1 when run with `--cram-version 3.1`. Before this change, a CRAM 3.1 passed `PICARD_VALIDATESAMFILE` only when its read group IDs held the old ID, because `SAMTOOLS_RENAMERG` wrote CRAM 3.0 (`-O cram,version=3.0`). Picard 3.5.0 reads CRAM 3.1.
+
+**Fix:** `BAM_ID_REPAIR` sends every CRAM to `SAMTOOLS_REHEADER`; `SAMTOOLS_RENAMERG` takes BAM only (it fails on a CRAM) and no longer needs the reference, nor does `BAM_ID_REPAIR`. `PICARD_VALIDATESAMFILE` uses Picard 3.5.0. Output CRAMs keep the version of the input CRAM. The CRAM test fixture is now CRAM 3.1.
 
 ## 2026-12-03 – Local code without tests
 

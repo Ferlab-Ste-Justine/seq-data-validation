@@ -22,12 +22,15 @@
                     "vcf_parse_header.py": "vcf_parse_header.py 1.1.0"
                 },
                 "PICARD_VALIDATESAMFILE": {
-                    "picard": "3.4.0"
+                    "picard": "3.5.0"
                 },
                 "SAMTOOLS_INDEX": {
                     "samtools": "1.22.1"
                 },
                 "SAMTOOLS_QUICKCHECK": {
+                    "samtools": "1.22.1"
+                },
+                "SAMTOOLS_REHEADER": {
                     "samtools": "1.22.1"
                 },
                 "SAMTOOLS_RENAMERG": {
@@ -163,8 +166,8 @@
                 "S001.wgs_overall_mean_cov.csv:md5,e373e474c07b3941ca7745e093aa0e64",
                 "S002.SRR764716_1.filt.sub50.fastq.gz:md5,c723b721f93ff70cc89935b898fbe091",
                 "S002.SRR764716_2.filt.sub50.fastq.gz:md5,d35a84af4e214e36c120e367c2d981f2",
-                "S002.chr22_50000000-51000000.cram:md5,987dab44a67995fb5e015d123cb5a6df",
-                "S002.chr22_50000000-51000000.cram.crai:md5,bd77fa9ed5cde917d0097421b74564f1",
+                "S002.chr22_50000000-51000000.cram:md5,93157e30806ee0b99035b5e2ad9763e2",
+                "S002.chr22_50000000-51000000.cram.crai:md5,4e8e075a109ee9ae79c24b893ccaee70",
                 "S002.final.cnv_sv.chr22.vcf.gz:md5,b7056f4f61ae2ce28bafca28c75238b0",
                 "S002.final.cnv_sv.chr22.vcf.gz.tbi:md5,3b3ecbc423c4a8a84175f55bf5a22512",
                 "S002.final.cyp2b6.tsv:md5,ddb514ea870bd0f564152ad9b89224fd",
@@ -178,7 +181,7 @@
                 "S002.quickcheck.txt:md5,d41d8cd98f00b204e9800998ecf8427e"
             ]
         ],
-        "timestamp": "2026-12-04T19:01:30.988414029",
+        "timestamp": "2026-12-08T17:11:11.044767313",
         "meta": {
             "nf-test": "0.9.5",
             "nextflow": "24.10.5"

@@ -73,6 +73,36 @@ nextflow_process {
         }
     }
 
+    test("CRAM 3.1 - read, no errors found") {
+
+        when {
+            params {
+                outdir = "$outputDir"
+            }
+            process {
+                """
+                input[0] = [
+                    [ id:'S001' ],
+                    file("${baseDir}/tests/fixtures/alignment/sample1_rgid_with_id.cram", checkIfExists: true),
+                    file("${baseDir}/tests/fixtures/alignment/sample1_rgid_with_id.cram.crai", checkIfExists: true)
+                ]
+                input[1] = [ [ id:'fasta' ], file("${baseDir}/tests/fixtures/alignment/tiny.fa", checkIfExists: true) ]
+                input[2] = [ [ id:'fai' ], file("${baseDir}/tests/fixtures/alignment/tiny.fa.fai", checkIfExists: true) ]
+                input[3] = [ [ id:'dict' ], file("${baseDir}/tests/fixtures/alignment/tiny.dict", checkIfExists: true) ]
+                """
+            }
+        }
+
+        then {
+            // DRAGEN can write CRAM 3.1, which Picard reads from 3.5.0 (htsjdk 5.0.0)
+            // on: Picard 3.4.0 exits with 255 on it, which fails the process
+            assertAll(
+                { assert process.success },
+                { assert path(process.out.hist[0][1]).readLines().findAll { !it.startsWith('#') && it.trim() } == [ 'No errors found' ] }
+            )
+        }
+    }
+
     test("stub") {
 
         options "-stub"

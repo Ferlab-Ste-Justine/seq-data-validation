@@ -1,8 +1,9 @@
-// Tests for SAMTOOLS_RENAMERG: the header of a BAM/CRAM is replaced and the
-// RG:Z tag of every read is renamed with rg_map (old read group ID <tab> new
-// one), so each read stays in its own read group. Used by BAM_ID_REPAIR when
-// read group IDs hold the old sample ID. Inputs are 4-read files in
-// tests/fixtures/alignment, with 2 read groups.
+// Tests for SAMTOOLS_RENAMERG: the header of a BAM is replaced and the RG:Z
+// tag of every read is renamed with rg_map (old read group ID <tab> new one),
+// so each read stays in its own read group. Used by BAM_ID_REPAIR for BAM files
+// whose read group IDs hold the old sample ID (CRAM files only need
+// SAMTOOLS_REHEADER). Inputs are 4-read files in tests/fixtures/alignment, with
+// 2 read groups.
 nextflow_process {
 
     name "Test Process SAMTOOLS_RENAMERG"
@@ -28,7 +29,6 @@ nextflow_process {
                     file("${baseDir}/tests/fixtures/alignment/S001_rgid_with_id.header.sam", checkIfExists: true),
                     file("${baseDir}/tests/fixtures/alignment/S001_rgid_with_id.rg_map.tsv", checkIfExists: true)
                 ]
-                input[1] = []
                 """
             }
         }
@@ -48,7 +48,7 @@ nextflow_process {
         }
     }
 
-    test("CRAM - read groups renamed, header written as given (no UR: path added to @SQ)") {
+    test("CRAM - refused, SAMTOOLS_REHEADER renames its read groups") {
 
         when {
             params {
@@ -62,22 +62,14 @@ nextflow_process {
                     file("${baseDir}/tests/fixtures/alignment/S001_rgid_with_id.header.sam", checkIfExists: true),
                     file("${baseDir}/tests/fixtures/alignment/S001_rgid_with_id.rg_map.tsv", checkIfExists: true)
                 ]
-                input[1] = file("${baseDir}/tests/fixtures/alignment/tiny.fa", checkIfExists: true)
                 """
             }
         }
 
         then {
-            def fixtures = "${baseDir}/tests/fixtures/alignment"
-            def fasta = "${fixtures}/tiny.fa"
-            def output = process.out.bam[0][1]
             assertAll(
-                { assert process.success },
-                { assert new File(output).name == 'S001.cram' },
-                { assert cram(output, fasta).getHeader() == new File("${fixtures}/S001_rgid_with_id.header.sam").readLines() },
-                { assert cram(output, fasta).getSamLines() == cram("${fixtures}/sample1_rgid_with_id.cram", fasta).getSamLines().collect { it.replace('RG:Z:sample1_', 'RG:Z:S001_') } },
-                // no .renamerg.tmp file left: the module writes the CRAM there first, and deletes it once the new header is put back
-                { assert !new File(output).parentFile.list().any { it.endsWith('.renamerg.tmp') } }
+                { assert process.failed },
+                { assert process.stdout.any { it.contains('SAMTOOLS_RENAMERG takes BAM files only, got a .cram file') } }
             )
         }
     }
@@ -98,7 +90,6 @@ nextflow_process {
                     file("${baseDir}/tests/fixtures/alignment/S001_rgid_with_id.header.sam", checkIfExists: true),
                     file("${baseDir}/tests/fixtures/alignment/S001_rgid_with_id.rg_map.tsv", checkIfExists: true)
                 ]
-                input[1] = []
                 """
             }
         }

@@ -19,7 +19,7 @@
                     "gatk4": "4.5.0.0"
                 },
                 "PICARD_VALIDATESAMFILE": {
-                    "picard": "3.4.0"
+                    "picard": "3.5.0"
                 },
                 "SAMTOOLS_QUICKCHECK": {
                     "samtools": "1.22.1"
@@ -35,7 +35,7 @@
                 }
             }
         ],
-        "timestamp": "2026-12-04T19:02:56.123684666",
+        "timestamp": "2026-12-08T17:12:15.854536247",
         "meta": {
             "nf-test": "0.9.5",
             "nextflow": "24.10.5"
@@ -80,7 +80,7 @@
                     "vcf_parse_header.py": "vcf_parse_header.py 1.1.0"
                 },
                 "PICARD_VALIDATESAMFILE": {
-                    "picard": "3.4.0"
+                    "picard": "3.5.0"
                 },
                 "SAMTOOLS_INDEX": {
                     "samtools": "1.22.1"
@@ -102,7 +102,7 @@
                 }
             }
         ],
-        "timestamp": "2026-12-04T19:02:29.721402695",
+        "timestamp": "2026-12-08T17:11:45.792299968",
         "meta": {
             "nf-test": "0.9.5",
             "nextflow": "24.10.5"
